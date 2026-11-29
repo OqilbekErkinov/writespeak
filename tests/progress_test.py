@@ -55,13 +55,15 @@ async def main() -> None:
     await asyncio.sleep(0.12)
     first = msg.edits[-1][0] if msg.edits else ""
     check("the card: brand title, a bar, the first stage in progress, the others waiting, a tip",
-          "Bandzilla tekshiryapti" in first and ("🟨" in first or "🟧" in first)
+          "Bandzilla tekshiryapti" in first and "🏁" in first and "🏆" in first and ("🦖" in first.split("\n")[2] or
+                                                                                  "🦕" in first.split("\n")[2])
           and "Javobingizni o'qiyapman" in first and "▫️" in first and "💡" in first, first)
+    check("the dino wears the icon of the stage: reading 👀", first.startswith("🦖👀 "), first[:20])
     usage._add(usage.Call("feedback", "gpt-5", 0.01))
     await asyncio.sleep(0.12)
     after = msg.edits[-1][0]
     check("a feedback call recorded: reading done, hunting for mistakes", "✅ Javobingiz o'qildi" in after
-          and "Xatolarni ovlayapman" in after, after)
+          and "Xatolarni ovlayapman" in after and after.startswith("🦖🦷 "), after)
     usage._add(usage.Call("verify", "gpt-5", 0.01))
     usage._add(usage.Call("score", "gpt-5", 0.01))
     await asyncio.sleep(0.6)
@@ -78,7 +80,7 @@ async def main() -> None:
     await asyncio.sleep(0.08)
     check("...shown at once: 'To'g'ri!' and the score", "To'g'ri!" in msg.edits[-1][0] and "1/1" in msg.edits[-1][0]
           and msg.edits[-1][1] is None, msg.edits[-1][0][-160:])
-    await asyncio.sleep(0.3)
+    await asyncio.sleep(0.45)
     check("...then the next question", len(card.quiz) == 2 and msg.edits[-1][1] is not None, card.quiz)
     check("every frame is valid HTML for Telegram and short", all(balanced(t) and len(t) < 1500 for t in texts))
     await live.end(card)
@@ -131,6 +133,27 @@ async def main() -> None:
                    for n in range(5)}
     check("each card rolls its own dice", len(first_words) == 5)
     check("80 words to ask, no word twice", len(live.QUIZ) == 80 and len({w for w, *_ in live.QUIZ}) == 80)
+
+    # after a tap the words are explained (2026-11-29): every word has its meaning in three languages and an example
+    from bot.utils import quiz_notes
+    asked_words = {w for w, *_ in live.QUIZ}
+    check("every question word has a note, and no note is for a word that is not asked",
+          asked_words == set(quiz_notes.NOTES), set(quiz_notes.NOTES) ^ asked_words)
+    check("every note: Uzbek, Russian, English and an example, no HTML characters",
+          all(len(v) == 4 and all(s.strip() and not set("<>&") & set(s) for s in v)
+              for v in quiz_notes.NOTES.values()))
+    for lang, label in (("uz", "Ma'nosi"), ("ru", "Значение"), ("en", "Meaning")):
+        c = live.Waiting(msg=FakeMessage(900), lang=lang, kind="writing")
+        c._next_question()
+        q = c.quiz[-1]
+        wrong = next(i for i, o in enumerate(c.choices(q)) if o != live.QUIZ[q][1])
+        c.answer(q, wrong)
+        shown = "\n".join(c._quiz_lines(lang))
+        word = live.QUIZ[q][0]
+        check(f"a wrong tap ({lang}): the right word, the option picked, the meaning and an example",
+              f"<b>{word}</b> ≈ <b>{live.QUIZ[q][1]}</b>" in shown and c.choices(q)[wrong] in shown
+              and f"<b>{label}:</b> {word} = " in shown and "“" in shown and balanced(shown) and len(shown) < 600,
+              shown)
 
 
 if __name__ == "__main__":

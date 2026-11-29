@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import html
 import logging
 import math
 import random
@@ -30,6 +31,7 @@ from dataclasses import dataclass, field
 from aiogram.exceptions import TelegramBadRequest, TelegramRetryAfter
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message
 
+from bot.utils.quiz_notes import note as word_note
 from services.ai import usage
 
 logger = logging.getLogger(__name__)
@@ -42,7 +44,7 @@ EDITS_PER_SECOND = 8.0
 FIRST = 1.5  # the first frame, soon after the plain "analysing" text
 MAX_SECONDS = 60 * 60  # a check may wait its turn in the queue first
 QUIZ_AFTER = 12.0  # seconds before the first question - the card first shows what it is doing
-QUIZ_NEXT = 2  # ticks a question's result stays before the next question
+QUIZ_NEXT = 3  # ticks a question's result (with its explanation) stays before the next question
 CREEP = 35.0  # seconds: how fast the bar approaches its stage's end between calls
 CELLS = 10
 CB_PREFIX = "pq:"
@@ -76,7 +78,7 @@ STAGES = {
         _st("read", {"ocr", "chart", "chart_settle", "chart_check", "embedding", "style_profile"}, 0.18,
             "Javobingizni o'qiyapman", "Javobingiz o'qildi", "Читаю ваш ответ", "Ответ прочитан",
             "Reading your answer", "Answer read"),
-        _st("mistakes", {"feedback", "missed_errors"}, 0.45, *_MISTAKES),
+        _st("mistakes", {"feedback", "missed_errors", "cc_examiner"}, 0.45, *_MISTAKES),
         _st("verify", {"verify", "verify_second"}, 0.62, *_VERIFY),
         _st("score", {"score"}, 0.76, *_SCORE),
         _st("sample", {"model_answer", "answer_check", "self_check"}, 0.93,
@@ -98,6 +100,10 @@ STAGES = {
     ],
 }
 
+# what the dino is doing, by stage key: reading, hunting mistakes, double-checking, scoring, writing, the report
+STAGE_ICON = {"read": "👀", "listen": "🎧", "mistakes": "🦷", "verify": "🔎", "score": "📊", "sample": "✍️",
+              "pdf": "📄"}
+
 TITLE = {"uz": "Bandzilla tekshiryapti", "ru": "Bandzilla проверяет", "en": "Bandzilla is checking"}
 USUALLY = {
     "writing": {"uz": "odatda 2–4 daqiqa", "ru": "обычно 2–4 минуты", "en": "usually 2–4 minutes"},
@@ -116,6 +122,11 @@ QUEUED_NOTE = {"uz": "Hozir boshqa o'quvchilarning tekshiruvlari ketmoqda — ul
 QUIZ_RIGHT = {"uz": "To'g'ri!", "ru": "Верно!", "en": "Right!"}
 QUIZ_WRONG = {"uz": "Deyarli!", "ru": "Почти!", "en": "Almost!"}
 QUIZ_SCORE = {"uz": "to'g'ri", "ru": "верно", "en": "right"}
+# after a tap (2026-11-29, the owner): the words explained - what they mean, and an example; a wrong tap also names
+# the option chosen, so the student sees it was not that one
+QUIZ_YOURS = {"uz": "Siz «{option}» ni tanladingiz — bu boshqa ma'no.", "ru": "Вы выбрали «{option}» — это другое значение.",
+              "en": "You picked “{option}” — that means something else."}
+QUIZ_MEANS = {"uz": "Ma'nosi", "ru": "Значение", "en": "Meaning"}
 
 TIPS = {
     "writing": {
@@ -303,9 +314,12 @@ class Waiting:
         lang = self.lang if self.lang in TITLE else "uz"
         p = self.share()
         filled = min(CELLS - 1, int(p * CELLS))
-        pulse = "🟨" if self.frame % 2 == 0 else "🟧"
-        bar = "🟩" * filled + pulse + "⬜" * (CELLS - filled - 1)
         dino = "🦖" if self.frame % 2 == 0 else "🦕"
+        # the dino runs the track to the trophy (2026-11-26, the owner: "1 + 4 + 5"): the cells it passed are 🟩,
+        # those ahead ⬜ - both can be the owner's animated premium emoji (/emoji) - and beside the title it wears the
+        # icon of what it is doing now
+        bar = "🏁 " + "🟩" * filled + dino + "⬜" * (CELLS - filled - 1) + " 🏆"
+        doing = STAGE_ICON.get(self.stages[min(self.stage, len(self.stages) - 1)].key, "")
         dots = "." * (self.frame % 3 + 1)
         place = self.queued() if callable(self.queued) else 0
         if place:
@@ -317,7 +331,7 @@ class Waiting:
             return "\n".join([f"{dino} <b>{TITLE[lang]}</b>{dots}", "",
                               f"🕐 {QUEUED[lang].format(n=place)}", f"<i>{QUEUED_NOTE[lang]}</i>", "",
                               f"⏱ {elapsed // 60}:{elapsed % 60:02d}", "", f"💡 <b>{TIP_HEAD[lang]}</b> <i>{tip}</i>"])
-        lines = [f"{dino} <b>{TITLE[lang]}</b>{dots}", "", f"{bar}  <b>{round(p * 100)}%</b>", ""]
+        lines = [f"🦖{doing} <b>{TITLE[lang]}</b>{dots}", "", f"{bar}  <b>{round(p * 100)}%</b>", ""]
         for i, s in enumerate(self.stages):
             if i < self.stage:
                 lines.append(f"✅ {s.done[lang]}")
@@ -350,6 +364,12 @@ class Waiting:
             ok = self.answered[q] == right
             lines.append(f"{'✅' if ok else '💡'} {QUIZ_RIGHT[lang] if ok else QUIZ_WRONG[lang]} "
                          f"<b>{word}</b> ≈ <b>{right}</b>")
+            if not ok:
+                lines.append(f"<i>{QUIZ_YOURS[lang].format(option=html.escape(self.answered[q]))}</i>")
+            explained = word_note(word, lang)
+            if explained:
+                meaning, example = explained
+                lines += [f"📖 <b>{QUIZ_MEANS[lang]}:</b> {word} = {meaning}", f"<i>“{example}”</i>"]
         return lines
 
     def keyboard(self) -> InlineKeyboardMarkup | None:
