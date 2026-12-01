@@ -57,7 +57,7 @@ from bot.keyboards.payment_kb import (
     rejected_kb,
 )
 from bot.states.payment_states import PaymentStates
-from bot.utils import crm, crm_events, panel_access, stickers
+from bot.utils import crm, crm_events, events, panel_access, stickers
 from bot.utils.coins import CENTER_PACKS, COIN_PACKS, pack_price
 from bot.utils.gifts import gift_link
 from bot.utils.quota import format_som
@@ -150,6 +150,7 @@ async def _open_pack(
         request = await crud.create_payment_request(
             session, user_id=callback.from_user.id, coins=coins, amount=amount or price, kind=kind
         )
+    events.track(callback.from_user.id, events.PACK_CHOSEN, coins=coins, amount=request.amount, kind=kind.value)
     await _start_receipt_flow(callback.message, state, request, lang)
 
 
@@ -214,7 +215,10 @@ async def cancel_payment(callback: CallbackQuery, state: FSMContext, lang: str) 
     except ValueError:
         return
     async with get_session() as session:
-        await crud.cancel_payment_request(session, request_id, callback.from_user.id)
+        asked = await session.get(PaymentRequest, request_id)  # read first: cancelling deletes the row
+        coins = asked.coins if asked is not None and asked.user_id == callback.from_user.id else None
+        if await crud.cancel_payment_request(session, request_id, callback.from_user.id):
+            events.track(callback.from_user.id, events.PAY_CANCELLED, coins=coins)
     if (await state.get_data()).get("payment_request_id") == request_id:
         await state.clear()
     try:
@@ -270,6 +274,8 @@ async def receive_receipt(message: Message, state: FSMContext, lang: str) -> Non
         return
 
     await message.answer(t("pay.receipt_accepted", lang))
+    events.track(message.from_user.id, events.RECEIPT_SENT, coins=request.coins, amount=request.amount,
+                 kind=request.kind.value, file="document" if document is not None else "photo")
 
     username_part = f" (@{message.from_user.username})" if message.from_user.username else ""
     if request.kind == PaymentKind.subscription:

@@ -118,6 +118,10 @@ app.include_router(search.router)
 from webapp import analytics  # noqa: E402
 
 app.include_router(analytics.router)
+# Where the users stop, step by step (2026-12-02) - webapp/steps.py, its template from here.
+from webapp import steps  # noqa: E402
+
+app.include_router(steps.router)
 # The archive of every check, everything inside each (2026-11-16) - admins only, read-only.
 from webapp import archive  # noqa: E402
 

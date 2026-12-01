@@ -52,7 +52,7 @@ from bot.keyboards.account_kb import (
     topup_kb,
 )
 from bot.keyboards.main_menu_kb import BTN_ACCOUNT_EN, BTN_ACCOUNT_RU, BTN_ACCOUNT_UZ, BTN_MY_WORKS
-from bot.utils import nudges
+from bot.utils import events, nudges
 from bot.utils.gifts import gift_link
 from bot.utils.messages import remove_message, show_screen
 from bot.utils.quota import price_list
@@ -189,6 +189,7 @@ async def topup(callback: CallbackQuery, lang: str) -> None:
 @router.callback_query(F.data == CB_TOPUP_STUDENT)
 async def topup_students(callback: CallbackQuery, lang: str) -> None:
     await callback.answer()
+    events.track(callback.from_user.id, events.PACKS_VIEW, where="account")
     await show_screen(callback, t("acc.packs_students", lang), packs_kb(lang, center=False))
 
 

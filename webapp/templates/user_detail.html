@@ -62,6 +62,7 @@
 
 <nav class="p-tabs">
   <a href="#tarix">Faollik tarixi <span>{{ events|length }}</span></a>
+  <a href="#qadamlar">Botdagi qadamlari <span>{{ steps|length }}</span></a>
   <a href="#tekshiruvlar">Tekshiruvlar <span>{{ checks|length }}</span></a>
   <a href="#tolovlar">To'lovlar <span>{{ payments|length }}</span></a>
   <a href="#coin">Coin o'zgarishlari <span>{{ adjustments|length }}</span></a>
@@ -94,6 +95,21 @@
       {% if events|length > 25 %}<button type="button" class="btn" id="tlMore" style="margin-top:8px"
         onclick="document.querySelectorAll('.tl-more').forEach(function (x) { x.classList.remove('tl-more'); }); this.remove();">
         Yana {{ events|length - 25 }} ta voqeani ko'rsatish</button>{% endif %}
+    </div>
+
+    <div class="card" id="qadamlar">
+      <h2>📍 Botdagi qadamlari <span class="muted" style="font-family:var(--font);font-size:12px;font-weight:700">— oxirgi {{ steps|length }} ta, eng yangisi tepada</span></h2>
+      {% if steps %}
+      <div class="table-scroll" style="max-height:440px;overflow:auto">
+      <table>
+        <tr><th>Qachon</th><th>Nima qildi</th><th>Qaysi bosqichda edi</th><th>Tafsilot</th></tr>
+        {% for s in steps %}
+        <tr><td class="num" style="white-space:nowrap" title="{{ s.when }}">{{ s.ago }}</td><td class="strong">{{ s.label }}</td><td>{{ s.state }}</td><td class="muted">{{ s.detail }}</td></tr>
+        {% endfor %}
+      </table>
+      </div>
+      <p class="hint">Tugmalar va xabar turlari (matni emas). Qadamlar yozila boshlagandan keyingi harakatlar ko'rinadi.</p>
+      {% else %}<div class="empty">Hali qadam yozilmagan.</div>{% endif %}
     </div>
   </div>
 

@@ -25,7 +25,8 @@ from bot.config import settings
 from bot.utils import runtime, signup_source, teacher_bands
 from bot.utils.activity import DAY_KEY, LAST_SEEN_KEY, tashkent_day
 from bot.utils.crm import redis, usd_rate
-from db import crud
+from webapp import step_labels
+from db import crud, step_stats
 from db.models import (
     SPEAKING_LABELS,
     CoinAdjustment,
@@ -349,7 +350,12 @@ async def user_profile(session, user_id: int) -> dict | None:
         e["when"], e["ago"] = fmt(e["at"]), ago(e["at"])
 
     chronological = sorted((c for c in checks if c["band"] is not None), key=lambda c: c["at"])
+    # every button and message they sent, newest first (bot/utils/events.py): where they went and where they stopped
+    steps = [{"at": at, "when": fmt(at), "ago": ago(at), "label": step_labels.step(event),
+              "state": step_labels.state((meta or {}).get("st")) if (meta or {}).get("st") else "",
+              "detail": step_detail(meta)} for event, at, meta in await step_stats.recent_steps(session, user_id)]
     return {
+        "steps": steps,
         "user": user, "referrer": referrer, "referrals": referrals, "checks": checks, "payments": payments,
         "gifts_bought": gifts_bought, "gifts_got": gifts_got, "adjustments": adjustments, "people": people,
         "memberships": memberships, "own_groups": own_groups, "mocks": mocks, "events": events,
@@ -373,6 +379,11 @@ async def user_profile(session, user_id: int) -> dict | None:
         "series": [{"d": local(c["at"]).strftime("%d.%m"), "k": c["kind"], "b": c["band"], "l": c["label"]}
                    for c in chronological],
     }
+
+
+def step_detail(meta: dict | None) -> str:
+    """A step's small facts for the profile ("coins 10 · kind writing_task2"); the flow state is shown apart."""
+    return " · ".join(f"{k} {v}" for k, v in (meta or {}).items() if k != "st")
 
 
 # --- every check -----------------------------------------------------------------------------------------

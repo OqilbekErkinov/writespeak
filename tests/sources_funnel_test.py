@@ -64,7 +64,7 @@ async def migration() -> None:
     check("migration 0028: users.source is a nullable varchar(64)", col is not None and tuple(col) ==
           ("character varying", 64, "YES"), col)
     check("...with its index", index is not None and "(source)" in index, index)
-    check("...and it is the head", version == "0028", version)
+    check("...and it is at or past it (0029, the steps table, came after)", version >= "0028", version)
 
 
 # --- 2. the payload rules --------------------------------------------------------------------------------------

@@ -171,6 +171,20 @@ nusxa saqlanadi, kompyuterga esa Task Scheduler har kuni ko'chiradi (`D:\Backups
 Baza porti (5433) faqat serverning o'zida ochiq. Kompyuterdan ulanish uchun SSH-tunnel:
 `ssh -L 5433:127.0.0.1:5433 bridgin`, so'ng `localhost:5433`.
 
+## Qadamlar (foydalanuvchilar qayerda to'xtaydi)
+
+Bot har bir qadamni `user_events` jadvaliga yozadi (`bot/utils/events.py`, migratsiya 0029; 2026-12-02): menyu
+tugmalari (`menu:writing`), inline tugmalar (`tap:writing:task1` — id va tokensiz), buyruqlar, xabar **turi**
+(matni emas) va muhim qadamlar — til tanlandi, tekshiruv boshlandi/hisobot keldi, paywall, paket tanlandi,
+chek yuborildi, to'lov bekor qilindi. Har qadam qaysi FSM holatida bo'lganini ham biladi. Yozuv xotiradagi
+buferdan har 3 soniyada bitta INSERT bilan o'tadi (bot sekinlashmaydi), 180 kundan eski qatorlar o'chadi.
+
+Panelda **📍 Qadamlar** (`/steps`, faqat adminlar): kirishdan birinchi tekshiruvgacha va to'lov yo'li voronkalari,
+«qayerda to'xtadi» (oxirgi qadam bo'yicha guruhlar), qaysi paket, admin qancha kutdirdi, rad sabablari, paket
+tanlab chek yubormaganlar, eng ko'p bosilgan tugmalar; davr (7/30/90 kun) va manba filtri. Foydalanuvchi
+profilida ham «Botdagi qadamlari». Admin/o'qituvchi, test to'lovlar va yozuv boshlanishidan oldin qo'shilganlar
+hisobga olinmaydi. Test: `tests/steps_test.py`.
+
 ## Cheklovlar / ma'lum kamchiliklar
 
 - Ball — AI tomonidan Band Descriptors asosida chiqarilgan **taxminiy** baho, rasmiy IELTS

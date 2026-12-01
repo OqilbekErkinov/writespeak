@@ -41,7 +41,7 @@ from bot.i18n import DEFAULT_LANG, LANGS, t
 from bot.keyboards.lang_kb import CB_LANG_ONBOARD_PREFIX, lang_picker_kb
 from bot.keyboards.main_menu_kb import main_menu_kb
 from bot.middlewares.access_control import DENIED_TEXT
-from bot.utils import crm_events, gifts, panel_access, signup_source
+from bot.utils import crm_events, events, gifts, panel_access, signup_source
 from bot.utils.flow import leave_flow
 from bot.utils.group_invite import (
     is_center_payload,
@@ -112,6 +112,7 @@ async def cmd_start(message: Message, command: CommandObject, state: FSMContext,
         await crm_events.center_joined(tg, center_join[1].name)
     if is_new:
         await crm_events.user_registered(tg, referrer_id, command.args, join, center_join)
+    events.track(tg.id, events.START, new=is_new, src=signup_source.from_payload(command.args) if is_new else None)
 
     if is_new:
         # Language not chosen yet - bot/handlers/language.py's onboarding

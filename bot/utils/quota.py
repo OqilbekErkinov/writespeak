@@ -31,7 +31,7 @@ from aiogram.types import Message
 from bot.config import settings
 from bot.i18n import t
 from bot.keyboards.payment_kb import buy_coins_kb
-from bot.utils import runtime
+from bot.utils import events, runtime
 from bot.utils.coins import COIN_PACKS, check_coins
 from db import crud
 from db.database import get_session
@@ -149,6 +149,8 @@ async def send_paywall(message: Message, lang: str = "uz", quota: Quota | None =
     text += "\n\n" + price_list(lang)
     if quota is not None and quota.balance is not None:
         text += carry_over_note(quota.balance, quota.price, lang)
+    events.track(message.chat.id, events.PAYWALL, where="entry", price=quota.price if quota else None,
+                 balance=quota.balance if quota else None)
     await message.answer(text, reply_markup=buy_coins_kb(lang))
 
 

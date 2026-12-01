@@ -561,6 +561,31 @@ class CheckHold(Base):
     )
 
 
+class UserEvent(Base):
+    """One step a user took in the bot (bot/utils/events.py, 2026-12-02: "where do they stop, before paying?"):
+    every menu button, every inline button's key, the commands, the kind of message sent (never its text), and
+    the steps that matter - the language pick, a check starting and its report arriving, the paywall, a pack
+    chosen, a receipt sent, a payment decided. The panel's 📍 Qadamlar page and a user's profile read it.
+    `event` is a short key ("menu:writing", "tap:writing:task1", "paywall", "pack_chosen"); `meta` holds a few
+    small facts (the pack's coins, the check's kind, the FSM state the message arrived in). No answers, no
+    essays, no callback tokens or ids. Rows are written in batches (the buffer in bot/utils/events.py) and kept
+    EVENT_KEEP_DAYS days."""
+
+    __tablename__ = "user_events"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(BigInteger)
+    event: Mapped[str] = mapped_column(String(64))
+    meta: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (
+        Index("ix_user_events_user_at", "user_id", "created_at"),
+        Index("ix_user_events_event_at", "event", "created_at"),
+        Index("ix_user_events_at", "created_at"),
+    )
+
+
 class FinanceEntry(Base):
     """Money that moves outside the bot, entered by hand on the panel's finance page (webapp/finance.py,
     2026-11-14): a server bill, the domain, ads, a cash payment from a center... The bot's own money - the

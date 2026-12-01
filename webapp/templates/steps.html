@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}Qadamlar — Bandzilla Admin{% endblock %}
+{% block wrapclass %}wide{% endblock %}
+{% block content %}
+{% macro funnel_card(title, note, rows) -%}
+<div class="card">
+  <h2>{{ title }} <span class="muted fn-sub">— {{ note }}</span></h2>
+  {% for s in rows %}
+  <div class="fn-step">
+    <div class="fn-step-l"><span>{{ s.label }}{% if s.hint %} <span class="muted st-hint">{{ s.hint }}</span>{% endif %}</span><b class="num">{{ s.n }}</b></div>
+    <div class="fn-bar"><i style="width: {{ ((s.n / (rows[0].n or 1)) * 100)|round(1) }}%"></i></div>
+    <div class="fn-step-p num">
+      {% if loop.first %}&nbsp;{% else %}{{ s.of_first if s.of_first is not none else '—' }}% boshidagilardan
+        · oldingi qadamdan {{ s.of_prev if s.of_prev is not none else '—' }}%
+        {% if s.lost %}· <b class="st-lost">{{ s.lost }} kishi shu yerda to'xtadi</b>{% endif %}{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{%- endmacro %}
+{% macro stop_card(title, note, g) -%}
+<div class="card">
+  <h2>{{ title }} <span class="muted fn-sub">— {{ note }}</span></h2>
+  <div class="fn-sum st-sum2">
+    <div><b class="num">{{ g.n }}</b><span>to'xtagan</span></div>
+    <div><b class="num">{{ g.active }}</b><span>hozir faol (oxirgi 30 daqiqa)</span></div>
+  </div>
+  {% if g.rows %}
+  <div class="table-scroll">
+  <table>
+    <tr><th>Oxirgi qilgan ishi</th><th>Qaysi bosqichda edi</th><th class="r">Kishi</th><th class="r">Ulushi</th><th>Kimlar</th></tr>
+    {% for r in g.rows %}
+    <tr>
+      <td class="strong">{{ r.label }}<br><code class="st-key">{{ r.event }}</code></td>
+      <td>{{ r.state }}</td>
+      <td class="r num strong">{{ r.n }}</td>
+      <td class="r num">{{ r.share if r.share is not none else '—' }}%</td>
+      <td class="st-people">{% for id, name in r.people %}<a href="/users/{{ id }}">{{ name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% if r.n > r.people|length %} …{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  {% if g.more %}<p class="hint">Yana {{ g.more }} xil joy ko'rsatilmadi (kam kishi).</p>{% endif %}
+  {% else %}<div class="empty">To'xtagan odam yo'q.</div>{% endif %}
+</div>
+{%- endmacro %}
+
+<h1>📍 Qadamlar</h1>
+
+<form method="get" class="st-filter">
+  <div class="st-tabs">
+    {% for p in periods %}<a class="st-tab {{ 'on' if p == d.days }}" href="/steps?days={{ p }}{{ '&src=' ~ src if src }}">{{ p }} kun</a>{% endfor %}
+  </div>
+  <input type="hidden" name="days" value="{{ d.days }}">
+  <label class="st-src">Manba:
+    <select name="src" onchange="this.form.submit()">
+      <option value="">Hammasi</option>
+      {% for o in options %}<option value="{{ o.key }}" {{ 'selected' if o.key == src }}>{{ o.label }}</option>{% endfor %}
+    </select>
+  </label>
+</form>
+
+{% if d.empty %}
+<div class="card"><div class="empty">Hali birorta qadam yozilmagan. Qadamlar bot yangilangandan keyin yig'ila boshlaydi —
+  bir necha soatdan keyin shu sahifani qayta oching.</div></div>
+{% else %}
+<p class="hint st-lead"><b>Kimlar hisoblanadi:</b> {{ d.window }} dan beri botga qo'shilgan <b>{{ d.cohort }}</b> ta talaba
+  (admin va o'qituvchilar, test to'lovlar hisobga olinmagan: {{ d.left_out.admins }} admin, {{ d.left_out.teachers }} o'qituvchi).
+  Qadamlar {{ d.began_str }} dan yozilmoqda — undan oldin qo'shilganlarda boshlang'ich qadamlar yo'q, shuning uchun ular
+  bu yerga kirmaydi. Hozircha {{ d.recorded.rows }} ta qadam, {{ d.recorded.users }} kishidan. Qadam «yetib bordi» deb
+  hisoblanadi, agar odam undan keyingisini ham qilgan bo'lsa.</p>
+
+{% if d.cohort == 0 %}
+<div class="card"><div class="empty">Bu davrda yangi qo'shilgan talaba yo'q.</div></div>
+{% endif %}
+
+<div class="fn-two">
+  {{ funnel_card("Botga kirishdan birinchi tekshiruvgacha", "shu davrda qo'shilganlar", d.way_in) }}
+  {{ funnel_card("To'lov yo'li", "to'lov oynasini ko'rgan yoki to'laganlar (" ~ d.pay_base ~ " kishi)", d.pay_way) }}
+</div>
+
+<h2 class="st-h2">Qayerda to'xtadi?</h2>
+<p class="hint st-lead">Har bir odamning <b>oxirgi</b> qilgan ishi (tugma yoki xabar turi) va u qaysi bosqichda ekani. Oxirgi 30 daqiqada
+  faol bo'lganlar «to'xtagan» emas, «hozir faol» deb alohida sanaladi.</p>
+<div class="fn-two">
+  {{ stop_card("Hech qachon tekshirmaganlar", "kirdi, lekin tekshiruv boshlamadi", d.stopped.never_checked) }}
+  {{ stop_card("Hisobot olgan, lekin to'lamaganlar", "bepul tekshiruvdan keyin to'xtadi", d.stopped.unpaid) }}
+</div>
+{{ stop_card("To'lov oynasini ko'rib, paket tanlamaganlar", "paketlar ko'rsatildi, lekin hech qaysisini bosmadi", d.stopped.no_pack) }}
+
+<h2 class="st-h2">To'lov — batafsil</h2>
+<div class="card">
+  <div class="fn-sum st-sum4">
+    <div><b class="num">{{ d.pay.taps }}</b><span>paket bosildi (karta ko'rsatildi)</span></div>
+    <div><b class="num">{{ d.pay.cancels }}</b><span>«bekor qilish» bosildi</span></div>
+    <div><b class="num">{{ d.pay.receipts }}</b><span>chek yuborildi</span></div>
+    <div><b class="num">{{ d.pay.left_total }}</b><span>paket tanlab, chek yubormaganlar ({{ d.pay.left_people }} kishi)</span></div>
+  </div>
+  <p class="hint">Paket tanlab chek yubormaganlardan <b>{{ d.pay.left_paid_later }}</b> kishi keyinroq to'lagan.
+    Davr: {{ d.window }} dan beri.</p>
+
+  <div class="fn-two">
+    <div>
+      <h3 class="st-h3">Qaysi paket</h3>
+      {% if d.pay.packs %}
+      <div class="table-scroll"><table>
+        <tr><th>Paket (coin)</th><th class="r">Bosildi</th><th class="r">Chek yuborildi</th><th class="r">Tasdiqlandi</th></tr>
+        {% for p in d.pay.packs %}<tr><td class="strong num">{{ p.coins }}</td><td class="r num">{{ p.chosen }}</td><td class="r num">{{ p.sent }}</td><td class="r num">{{ p.approved }}</td></tr>{% endfor %}
+      </table></div>
+      {% else %}<div class="empty">Hali paket bosilmagan.</div>{% endif %}
+    </div>
+    <div>
+      <h3 class="st-h3">Admin qancha kutdirdi <span class="muted fn-sub">— chek kelgandan qarorgacha</span></h3>
+      <div class="fn-times">
+        <div><span>O'rtacha (mediana)</span><b>{{ d.pay.wait.median }}</b></div>
+        <div><span>Eng uzog'i</span><b>{{ d.pay.wait.max }}</b></div>
+        <div><span>1 soatdan ko'p kutganlar</span><b>{{ d.pay.wait.slow_1h }} / {{ d.pay.wait.n }}</b></div>
+        <div><span>12 soatdan ko'p kutganlar</span><b>{{ d.pay.wait.slow_12h }} / {{ d.pay.wait.n }}</b></div>
+      </div>
+      <h3 class="st-h3">Rad etilgan to'lovlar <span class="muted fn-sub">— {{ d.pay.rejected }} ta</span></h3>
+      {% if d.pay.reasons %}
+      <div class="table-scroll"><table>
+        <tr><th>Sabab</th><th class="r">Soni</th></tr>
+        {% for r in d.pay.reasons %}<tr><td>{{ r.label }}</td><td class="r num">{{ r.n }}</td></tr>{% endfor %}
+      </table></div>
+      {% else %}<div class="empty">Rad etilgan to'lov yo'q.</div>{% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Paket tanlab, chek yubormaganlar <span class="muted fn-sub">— eng yangilari, ular bilan gaplashish kerak</span></h2>
+  {% if d.pay.left %}
+  <div class="table-scroll"><table>
+    <tr><th>Kim</th><th>Paket</th><th>Qachon</th><th>Keyin to'ladimi</th></tr>
+    {% for p in d.pay.left %}
+    <tr>
+      <td class="strong"><a href="/users/{{ p.id }}">{{ p.name }}</a></td>
+      <td class="num">{{ p.coins }} coin</td>
+      <td class="num" style="white-space:nowrap" title="{{ p.when }}">{{ p.ago }}</td>
+      <td>{% if p.paid_later %}<span class="pill pill-good">ha, to'lagan</span>{% else %}<span class="pill pill-warn">yo'q</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% if d.pay.left_total > d.pay.left|length %}<p class="hint">Yana {{ d.pay.left_total - d.pay.left|length }} ta ko'rsatilmadi.</p>{% endif %}
+  {% else %}<div class="empty">Hozircha yo'q.</div>{% endif %}
+</div>
+
+<div class="card">
+  <h2>Eng ko'p bosilgan tugmalar <span class="muted fn-sub">— {{ d.window }} dan beri</span></h2>
+  {% if d.buttons %}
+  <div class="table-scroll"><table>
+    <tr><th>Tugma</th><th>Kaliti</th><th class="r">Bosilgan</th><th class="r">Necha kishi</th></tr>
+    {% for b in d.buttons %}
+    <tr><td class="strong">{{ b.label }}</td><td><code class="st-key">{{ b.event }}</code></td><td class="r num">{{ b.presses }}</td><td class="r num">{{ b.users }}</td></tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<div class="empty">Hali tugma bosilmagan.</div>{% endif %}
+</div>
+{% endif %}
+
+<style>
+  .fn-sub { font-family: var(--font); font-size: 12px; font-weight: 700; }
+  .fn-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; align-items: start; }
+  .fn-step { margin-bottom: 14px; }
+  .fn-step-l { display: flex; justify-content: space-between; gap: 10px; font-weight: 700; color: var(--ink); }
+  .fn-step-l b { font: 700 18px/1.2 var(--font-head); }
+  .fn-bar { height: 10px; border-radius: 100px; background: var(--mint-2); overflow: hidden; margin: 6px 0 4px; }
+  .fn-bar i { display: block; height: 100%; background: var(--skin); border-radius: 100px; min-width: 2px; }
+  .fn-step-p { font-size: 12.5px; color: var(--ink-soft); }
+  .fn-times { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 6px 0 14px; }
+  .fn-times div { background: var(--paper); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; }
+  .fn-times span { display: block; font-size: 12px; color: var(--ink-soft); }
+  .fn-times b { font: 700 16px/1.3 var(--font-head); color: var(--ink); }
+  .fn-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .fn-sum div { background: var(--paper); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; }
+  .fn-sum b { display: block; font: 700 20px/1.2 var(--font-head); color: var(--ink); }
+  .fn-sum span { font-size: 12px; color: var(--ink-soft); }
+  .st-sum2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .st-sum4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  table th.r, table td.r { text-align: right; }
+  .st-lead { margin: -4px 0 16px; max-width: 980px; }
+  .st-h2 { margin: 26px 0 8px; }
+  .st-h3 { margin: 14px 0 8px; font-size: 14px; }
+  .st-hint { font-size: 11.5px; font-weight: 600; margin-left: 4px; }
+  .st-lost { color: var(--bad, #c0392b); }
+  .st-key { font-size: 11.5px; background: var(--mint-2); padding: 1px 6px; border-radius: 6px; color: var(--ink); word-break: break-all; }
+  .st-people { font-size: 12.5px; max-width: 300px; }
+  .st-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: -6px 0 16px; }
+  .st-tabs { display: flex; gap: 6px; }
+  .st-tab { padding: 6px 14px; border-radius: 100px; border: 1px solid var(--border); background: var(--paper); font-weight: 700; color: var(--ink); text-decoration: none; }
+  .st-tab.on { background: var(--skin); border-color: var(--skin); }
+  .st-src { font-size: 13px; color: var(--ink-soft); font-weight: 700; }
+  .st-src select { margin-left: 6px; }
+  @media (max-width: 900px) { .fn-two { grid-template-columns: 1fr; } .st-sum4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .fn-sum, .fn-times { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}

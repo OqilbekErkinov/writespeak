@@ -68,7 +68,7 @@ from bot.config import settings
 from bot.i18n import t
 from bot.keyboards.my_works_kb import CB_DOWNLOAD_PREFIX
 from bot.keyboards.nav_kb import CB_BACK_MAIN
-from bot.utils import check_incidents
+from bot.utils import check_incidents, events
 from db.database import get_session
 from db.models import CheckHold, User
 
@@ -303,6 +303,7 @@ async def report_sent(card: Message, sent: bool, lang: str, kind: str, submissio
     had paid, with nothing). A report that would not go - saved and paid - turns the card into "ready and
     saved, Telegram did not deliver it", with a button that sends the saved report again."""
     check_incidents.delivered(sent)  # an undelivered report is said on the check's card in the group
+    events.track(card.chat.id, events.REPORT_DELIVERED if sent else "report_undelivered", kind=kind)
     if sent:
         try:
             await card.delete()
@@ -333,6 +334,7 @@ async def _paywall(card: Message, state: FSMContext, failed_state, lang: str, co
     from bot.utils.quota import carry_over_note, price_list  # noqa: PLC0415
 
     logger.info("Check refused for user %s: %s coins needed, %s there", card.chat.id, coins, balance)
+    events.track(card.chat.id, events.PAYWALL, where="grading", price=coins, balance=balance)
     # the coins already there carry over to the pack (2026-11-16): "3 coin + 10 coin = 13 coin = 2 checks"
     await refuse(card, state, failed_state, lang,
                  t("quota.paywall", lang, price=coins, balance=balance or 0)
@@ -429,6 +431,7 @@ async def begin(card: Message, state: FSMContext, data: dict, *, module: str, ki
         raise
     await unpark(user_id, data.get("check_token"))
     logger.info("Check %s started: user %s, %s, %s coins from %s", token[:8], user_id, kind, coins, payer)
+    events.track(user_id, events.CHECK_START, kind=kind, coins=coins)
     return hold
 
 
@@ -467,6 +470,9 @@ async def end(hold: Hold | None, reason: str | None = None) -> bool:
         check_incidents.detach(hold)
         return False
     state = "settled" if coins is not None else found.get("state")
+    if coins is not None:  # no report was saved: the coins went back
+        events.track(hold.user_id, events.CHECK_STOPPED, kind=hold.kind,
+                     why=(reason or (type(error).__name__ if error else "not finished")))
     check_incidents.detach(hold)
     check_incidents.report(hold, why, state=state, coins=coins, payer_id=found.get("payer_id"), error=error)
     return bool(coins)

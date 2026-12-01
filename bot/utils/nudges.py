@@ -45,7 +45,7 @@ from sqlalchemy import exists, func, select, union_all
 from bot.config import settings
 from bot.i18n import t
 from bot.keyboards.entry_kb import nudge_kb, with_topup
-from bot.utils import activity, runtime
+from bot.utils import activity, events, runtime
 from bot.utils.coins import COIN_PACKS, TYPICAL_CHECK, check_coins
 from bot.utils.crm import redis
 from db import crud
@@ -252,6 +252,7 @@ async def send_round(bot: Bot, now: datetime | None = None) -> dict[str, int]:
             continue
         result = await _send(bot, uid, text, markup)
         counts[result] += 1
+        events.track(uid, events.NUDGE_SENT, step=target.step, result=result)
         if result == "blocked":
             await r.hset(BLOCKED_KEY, uid, clock.timestamp())
         await asyncio.sleep(pause)

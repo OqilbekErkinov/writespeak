@@ -16,7 +16,7 @@ from bot.i18n import LANGS, t
 from bot.keyboards.entry_kb import onboarding_kb
 from bot.keyboards.lang_kb import CB_LANG_CHANGE_PREFIX, CB_LANG_ONBOARD_PREFIX
 from bot.keyboards.main_menu_kb import main_menu_kb
-from bot.utils import gifts, stickers
+from bot.utils import events, gifts, stickers
 from bot.utils.coins import TYPICAL_CHECK
 from bot.utils.crm import redis
 from bot.utils.group_invite import joined_notice
@@ -53,6 +53,7 @@ async def onboard_set_language(callback: CallbackQuery) -> None:
     except Exception:  # noqa: BLE001 - Redis away: onboarding still runs
         logger.warning("Onboarding lock not taken for %s", user_id, exc_info=True)
     await _save_language(user_id, lang)
+    events.track(user_id, events.LANG_PICKED, lang=lang)
     try:
         await callback.message.edit_reply_markup(reply_markup=None)
     except TelegramBadRequest:
@@ -74,6 +75,7 @@ async def onboard_set_language(callback: CallbackQuery) -> None:
     # The last step ends with a way in (2026-11-16: it had no button, and new students stalled here) - each
     # opens as a new message, so this tip stays in the chat.
     await callback.message.answer(t("start.real_task", lang), reply_markup=onboarding_kb(lang))
+    events.track(user_id, events.ONBOARDED)  # the welcome is complete: what they press next is their first move
     # Joined a group through an invite link before picking the language
     # (bot/handlers/start.py): confirm it now, in their language.
     await _step("group notice", _group_notice(callback, lang))

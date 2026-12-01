@@ -40,6 +40,13 @@ def build_dispatcher() -> Dispatcher:
     dp.message.middleware(AccessControlMiddleware())
     dp.callback_query.middleware(AccessControlMiddleware())
 
+    # every button and message of a private chat is a step in user_events (bot/utils/events.py): the panel's
+    # 📍 Qadamlar page - where users stop - reads them. After access control: an unknown user leaves nothing.
+    from bot.middlewares.event_tracker import EventTracker
+
+    dp.message.middleware(EventTracker())
+    dp.callback_query.middleware(EventTracker())
+
     # Routers
     # NOTE: Mock Test (bot/handlers/mock_test.py, bot/utils/mock_test_flow.py)
     # is intentionally not registered here - built and DB-backed, just
@@ -113,7 +120,7 @@ async def main() -> None:
     bot.session.middleware(PremiumEmoji())  # the admins' premium emoji in every message (bot/utils/premium_emoji.py)
     dp = build_dispatcher()
 
-    from bot.utils import capacity, check_guard, crm, nudges, sponsor_alerts
+    from bot.utils import capacity, check_guard, crm, events, nudges, sponsor_alerts
     from bot.utils.checks_back import notify_back
     from bot.utils.group_scheduler import run_group_jobs
     from bot.utils.vocab_reminders import run_vocab_reminders
@@ -135,6 +142,7 @@ async def main() -> None:
         # being graded instead of killing them - docker-compose.yml's stop_grace_period is longer than this
         await check_guard.drain()
         await crm.flush_spent()  # the last checks' OpenAI spend into the ledger before the process exits
+        await events.flush()  # and the last steps (bot/utils/events.py)
 
     dp.shutdown.register(drain_checks)
     background = [
@@ -146,6 +154,7 @@ async def main() -> None:
         asyncio.create_task(crm.run_heartbeat()),  # deploy/watchdog/watchdog.sh watches it
         asyncio.create_task(capacity.run_publisher()),  # the check gate's state, for the panel
         asyncio.create_task(nudges.run_nudges(bot)),  # re-engagement reminders (bot/utils/nudges.py)
+        asyncio.create_task(events.run_flusher()),  # the users' steps to the database (bot/utils/events.py)
     ]
     try:
         await dp.start_polling(bot)
