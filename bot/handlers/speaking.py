@@ -101,7 +101,7 @@ from bot.utils.mock_test_flow import record_mock_test_part
 from bot.utils.report_names import report_filename, with_ai_note
 from bot.handlers import share  # the story card after a report (2026-11-16)
 from bot.utils import check_guard as guard
-from bot.utils import crm_events, nudges, stickers
+from bot.utils import crm_events, events, nudges, stickers
 from bot.utils import progress as live
 from bot.utils.coins import speaking_kind
 from bot.utils.quota import check_quota, free_check_note, payment_of, send_paywall
@@ -453,6 +453,7 @@ async def finish_now(callback: CallbackQuery, state: FSMContext, lang: str) -> N
 
 @router.message(SpeakingStates.awaiting_answer, ~F.text.in_(MENU_BUTTON_TEXTS))
 async def reject_non_audio_answer(message: Message, lang: str) -> None:
+    events.track(message.chat.id, events.FRICTION, why="audio_only")
     await message.answer(t("speaking.audio_only", lang))
 
 
@@ -1000,6 +1001,7 @@ def _part_name(part: str) -> str:
 
 @router.message(SpeakingStates.awaiting_recording, ~F.text.in_(MENU_BUTTON_TEXTS))
 async def reject_non_recording(message: Message, lang: str) -> None:
+    events.track(message.chat.id, events.FRICTION, why="audio_only")
     await message.answer(t("speaking.audio_only", lang))
 
 
@@ -1025,6 +1027,7 @@ async def _end_recording(message: Message, state: FSMContext, lang: str, anyway:
     least = one.limits()["min_seconds_per_question"]
     need = sum(least.get(p, 0) for p in _question_parts(data)) if data.get("questions") else 0
     if not anyway and _total(pieces) < need:
+        events.track(message.chat.id, events.FRICTION, why="recording_short")
         sent = await message.answer(
             t("speaking.one_too_short", lang, n=len(data["questions"]), total=one.clock(_total(pieces))),
             reply_markup=recording_kb(lang, _back_target(data), anyway=True),
@@ -1076,6 +1079,7 @@ async def _read_recording(message: Message, state: FSMContext, lang: str, waitin
         logger.info("Recording of user %s not graded (%s, language %s); spent %s", user_id,
                     "no speech" if not rec.has_speech else "not English", rec.language, cost)
         await _drop(waiting)
+        events.track(user_id, events.FRICTION, why="no_speech" if not rec.has_speech else "not_english")
         await _back_to_recording(message, state, data,
                                  "speaking.one_no_speech" if not rec.has_speech else "speaking.one_not_english", lang)
         return

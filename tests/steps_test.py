@@ -40,6 +40,7 @@ def check(name: str, ok, detail="") -> None:
 
 
 NOW = datetime.now(timezone.utc)
+DP: list = []  # the dispatcher of the first handler part, reused by the next
 H = timedelta(hours=1)
 ADMIN, TEACHER = 111, 9_300_098
 U1, U2, U3, U4, U5, U6, U7, U8 = range(9_300_001, 9_300_009)
@@ -308,6 +309,7 @@ async def dispatcher_rules() -> None:
     session = TgSession()
     bot = Bot("8888548766:TEST", session=session)
     dp = build_dispatcher()
+    DP.append(dp)
     counter = iter(range(600_000, 900_000))
 
     def who(uid):
@@ -366,7 +368,8 @@ async def dispatcher_rules() -> None:
     await press(NEW, f"pay_cancel:{req.id}")
     d = got(NEW)
     check("the pack cancelled (the request is deleted - the step is all that is left)",
-          [e[0] for e in d] == ["tap:pay_cancel", "pay_cancelled"] and d[1][1] == {"coins": 10}, d)
+          [e[0] for e in d] == ["tap:pay_cancel", "pay_cancelled", "survey_asked"] and d[1][1] == {"coins": 10}
+          and d[2][1] == {"kind": "cancel"}, d)  # the question after a cancel is a step too (bot/utils/surveys.py)
 
     events._buffer.clear()
     await press(NEW, "buy:25")
@@ -380,6 +383,204 @@ async def dispatcher_rules() -> None:
     await send(ADMIN, text="/menu")
     check("an admin's own steps are recorded too (the pages leave them out)", [e[0] for e in got(ADMIN)] == ["cmd:menu"], got(ADMIN))
     events._buffer.clear()
+    await bot.session.close()
+
+
+# --- 3b. what the first audit found missing -------------------------------------------------------------------------
+
+
+async def poison_and_shutdown() -> None:
+    """A batch the database refuses must not hold the rest for ever; a stopped bot writes what it holds."""
+    from sqlalchemy import select
+
+    from bot.utils import events
+    from db.database import get_session
+    from db.models import UserEvent
+
+    async def users_written(*ids) -> set[int]:
+        async with get_session() as s:
+            return {r[0] for r in (await s.execute(select(UserEvent.user_id).where(UserEvent.user_id.in_(ids)))).all()}
+
+    events._buffer.clear()
+    events.track(5_200_001, "start")
+    events._buffer.append({"user_id": 5_200_002, "event": "bad", "meta": {"x": {1, 2}}, "created_at": NOW})  # a set is not JSON
+    events.track(5_200_003, "start")
+    written = await events.flush()
+    check("a row the database refuses is dropped, the others written, the buffer empty",
+          written == 2 and events.pending() == 0 and await users_written(5_200_001, 5_200_002, 5_200_003) == {5_200_001, 5_200_003},
+          (written, events.pending()))
+    events._buffer.append({"user_id": 5_200_002, "event": "bad", "meta": {"x": {1, 2}}, "created_at": NOW})
+    written = await events.flush()
+    check("a batch of that one row alone is dropped too (it is not tried again for ever)", written == 0 and events.pending() == 0)
+
+    events._buffer.clear()
+    task = asyncio.create_task(events.run_flusher())
+    await asyncio.sleep(0.05)
+    events.track(5_200_004, "start")
+    task.cancel()
+    try:
+        await task
+    except asyncio.CancelledError:
+        pass
+    check("the bot stopped: the flusher writes what it still holds before it ends",
+          events.pending() == 0 and await users_written(5_200_004) == {5_200_004})
+
+
+async def gaps_rules() -> None:
+    """The steps the first audit found missing, through the real handlers: the bot blocked, input turned back,
+    "your check is still running", an expired receipt - and a check's own start, stop and report."""
+    from aiogram import Bot
+    from aiogram.client.session.base import BaseSession
+    from aiogram.fsm.storage.base import StorageKey
+    from aiogram.types import (CallbackQuery, Chat, ChatMemberBanned, ChatMemberMember, ChatMemberUpdated, Document, Message,
+                               PhotoSize, Update, User)
+    from sqlalchemy import delete, update
+
+    from bot.main import build_dispatcher
+    from bot.states.payment_states import PaymentStates
+    from bot.states.speaking_states import SpeakingStates
+    from bot.states.writing_states import WritingStates
+    from bot.utils import check_guard as guard
+    from bot.utils import events
+    from db.database import get_session
+    from db.models import CheckHold, PaymentKind, PaymentRequest, PaymentStatus, User as DbUser, UserRole, UserStatus
+
+    uid = 9_300_203
+    async with get_session() as s:
+        s.add(DbUser(id=uid, full_name="Gaps", status=UserStatus.approved, role=UserRole.student, coin_balance=10))
+        await s.commit()
+
+    class TgSession(BaseSession):
+        def __init__(self):
+            super().__init__()
+            self.n = 9000
+
+        async def close(self):
+            pass
+
+        async def stream_content(self, *a, **k):
+            yield b""
+
+        async def make_request(self, bot, method, timeout=None):
+            self.n += 1
+            if type(method).__name__ in ("AnswerCallbackQuery", "DeleteMessage", "EditMessageReplyMarkup", "EditMessageCaption",
+                                         "EditMessageText", "SendChatAction", "SendSticker"):
+                return True
+            return Message(message_id=self.n, date=NOW, chat=Chat(id=getattr(method, "chat_id", None) or uid, type="private"),
+                           text=getattr(method, "text", None) or "x").as_(bot)
+
+    bot = Bot("8888548766:TEST", session=TgSession())
+    dp = DP[0]  # the one dispatcher (its routers can be attached to a single one)
+    counter = iter(range(950_000, 990_000))
+    me = User(id=uid, is_bot=False, first_name="Gaps")
+
+    def ctx():
+        return dp.fsm.get_context(bot=bot, chat_id=uid, user_id=uid)
+
+    async def send(**kw):
+        message = Message(message_id=next(counter), date=NOW, chat=Chat(id=uid, type="private"), from_user=me, **kw)
+        await dp.feed_update(bot, Update(update_id=next(counter), message=message))
+
+    async def press(data):
+        message = Message(message_id=next(counter), date=NOW, chat=Chat(id=uid, type="private"), text="x")
+        query = CallbackQuery(id=str(next(counter)), from_user=me, chat_instance="ci", data=data, message=message)
+        await dp.feed_update(bot, Update(update_id=next(counter), callback_query=query))
+
+    def got() -> list[tuple]:
+        return [(e["event"], e["meta"]) for e in events._buffer if e["user_id"] == uid]
+
+    def clear():
+        events._buffer.clear()
+
+    # the bot blocked and unblocked
+    check("the dispatcher asks Telegram for my_chat_member updates (they are sent only to a bot with a handler)",
+          "my_chat_member" in dp.resolve_used_update_types())
+    bot_user = User(id=8_888_548_766, is_bot=True, first_name="Bandzilla")
+
+    async def member_update(old, new):
+        await dp.feed_update(bot, Update(update_id=next(counter), my_chat_member=ChatMemberUpdated(
+            chat=Chat(id=uid, type="private"), from_user=me, date=NOW, old_chat_member=old, new_chat_member=new)))
+
+    clear()
+    await member_update(ChatMemberMember(user=bot_user, status="member"), ChatMemberBanned(user=bot_user, status="kicked", until_date=0))
+    check("a user blocking the bot: blocked_bot", got() == [("blocked_bot", None)], got())
+    clear()
+    await member_update(ChatMemberBanned(user=bot_user, status="kicked", until_date=0), ChatMemberMember(user=bot_user, status="member"))
+    check("...and opening it again: unblocked_bot", got() == [("unblocked_bot", None)], got())
+    clear()
+
+    # input turned back
+    await ctx().set_state(SpeakingStates.awaiting_answer)
+    await send(text="I would like to say something")
+    check("Speaking asks for a recording and gets text: the message and why it was turned back",
+          [e[0] for e in got()] == ["msg:text", "friction"] and got()[1][1] == {"why": "audio_only"}, got())
+    clear()
+    await ctx().set_state(WritingStates.awaiting_prompt)
+    await send(document=Document(file_id="d", file_unique_id="du", file_name="a.zip", mime_type="application/zip"))
+    check("Writing gets a file it cannot read: the file and why it was turned back",
+          [e[0] for e in got()][:2] == ["msg:document", "friction"] and str(got()[1][1]["why"]).startswith("input_"), got())
+    clear()
+
+    # "your last check is still running"
+    async with get_session() as s:
+        s.add(CheckHold(id="gapsbusy" + "0" * 24, user_id=uid, chat_id=uid, module="w", kind="writing_task2", state="held"))
+        await s.commit()
+    await ctx().clear()
+    await press("writing:task1")
+    check("a task chosen while the last check still runs: the tap and 'busy'",
+          [e[0] for e in got()] == ["tap:writing:task1", "friction"] and got()[1][1] == {"why": "busy"}, got())
+    async with get_session() as s:
+        await s.execute(delete(CheckHold).where(CheckHold.user_id == uid))
+        await s.commit()
+    clear()
+
+    # an expired receipt
+    async with get_session() as s:
+        old = PaymentRequest(user_id=uid, kind=PaymentKind.credits, coins=10, amount=10000, status=PaymentStatus.pending,
+                             created_at=NOW - timedelta(days=3))
+        s.add(old)
+        await s.commit()
+        old_id = old.id
+    await ctx().set_state(PaymentStates.awaiting_receipt)
+    await ctx().update_data(payment_request_id=old_id)
+    await send(photo=[PhotoSize(file_id="late", file_unique_id="late-1", width=10, height=10)])
+    check("a receipt for a pack tapped days ago: the photo, and receipt_expired (not receipt_sent)",
+          [e[0] for e in got()] == ["msg:photo", "receipt_expired"], got())
+    clear()
+    await ctx().clear()
+
+    # a check's own start, stop and report - the middle of the whole story
+    async with get_session() as s:
+        await s.execute(update(DbUser).where(DbUser.id == uid).values(coin_balance=10))
+        await s.commit()
+
+    class Card:
+        def __init__(self):
+            self.chat = SimpleNamespace(id=uid)
+            self.message_id = 4242
+            self.deleted = False
+
+        async def delete(self):
+            self.deleted = True
+
+    card, state = Card(), ctx()
+    hold = await guard.begin(card, state, {"spend_credit": True}, module="w", kind="writing_task2", lang="uz",
+                             failed_state=WritingStates.failed)
+    check("a check started: check_start with its kind and price", hold is not None and got() == [("check_start", {"kind": "writing_task2", "coins": 5})], got())
+    clear()
+    refunded = await guard.end(hold, "chart unreadable")
+    check("...stopped before its report: check_stopped with why, the coins back",
+          refunded and got() == [("check_stopped", {"kind": "writing_task2", "why": "chart unreadable"})], (refunded, got()))
+    clear()
+    hold = await guard.begin(card, state, {"spend_credit": True}, module="w", kind="writing_task2", lang="uz",
+                             failed_state=WritingStates.failed)
+    clear()
+    await guard.report_sent(card, True, "uz", "writing", 1)
+    check("a report delivered: report_delivered, the waiting card removed", got() == [("report_delivered", {"kind": "writing"})] and card.deleted, got())
+    clear()
+    await guard.end(hold, "test cleanup")
+    clear()
+    await ctx().clear()
     await bot.session.close()
 
 
@@ -417,9 +618,11 @@ async def seed() -> None:
     # U2: chose Task 1, typed - and nothing more
     e(U2, 70, "start", new=True, src="instagram"); e(U2, 69.9, "lang_picked", lang="uz"); e(U2, 69.8, "onboarded")
     e(U2, 69, "menu:writing", st=None); e(U2, 68.9, "tap:writing:task1", st=None)
+    e(U2, 68.85, "friction", why="essay_as_question")
     e(U2, 68.8, "msg:text", st="WritingStates:awaiting_prompt")
     # U3: picked the language and left
     e(U3, 60, "start", new=True, src="direct"); e(U3, 59.9, "lang_picked", lang="ru")
+    e(U3, 59.8, "friction", why="input_unreadable")
     # U4: one check, the paywall, a pack chosen - and no receipt
     e(U4, 50, "start", new=True, src="direct"); e(U4, 49.9, "lang_picked", lang="uz"); e(U4, 49.8, "onboarded")
     e(U4, 49.5, "menu:writing", st=None); e(U4, 49.4, "tap:writing:task2", st=None)
@@ -489,9 +692,13 @@ async def numbers() -> None:
     nc = {r["event"]: r for r in st["never_checked"]["rows"]}
     check("never made a check: 3 stopped + 1 still here (5 minutes ago)", st["never_checked"]["n"] == 3 and st["never_checked"]["active"] == 1,
           (st["never_checked"]["n"], st["never_checked"]["active"]))
-    check("...U2 stopped on a message while waiting for the question, U3 right after the language, U6 on the packs",
-          set(nc) == {"msg:text", "lang_picked", "packs_view"} and nc["msg:text"]["state"] == "Writing: savol yuborishni kutmoqda"
-          and nc["msg:text"]["people"] == [(U2, NAMES[U2])] and nc["lang_picked"]["people"] == [(U3, NAMES[U3])], nc.keys())
+    check("...U2 stopped on a message while waiting for the question, U3 where the bot turned them back, U6 on the packs",
+          set(nc) == {"msg:text", "friction", "packs_view"} and nc["msg:text"]["state"] == "Writing: savol yuborishni kutmoqda"
+          and nc["msg:text"]["people"] == [(U2, NAMES[U2])] and nc["friction"]["people"] == [(U3, NAMES[U3])]
+          and nc["friction"]["label"] == "Bot uni qaytardi: matn o'qilmadi", nc.keys())
+    check("the table of where the bot turned people back (the essay-as-question of U2 and the unreadable input of U3)",
+          {f["why"]: (f["times"], f["users"]) for f in d["friction"]} == {"essay_as_question": (1, 1), "input_unreadable": (1, 1)}
+          and {f["label"] for f in d["friction"]} == {"savol o'rniga insho yubordi", "matn o'qilmadi"}, d["friction"])
     check("...each is a third", all(r["share"] == 33 for r in st["never_checked"]["rows"]))
     un = {r["event"]: r for r in st["unpaid"]["rows"]}
     check("had a report, never paid: U4 stopped on the pack chosen (no receipt), U5 on the cancelled pack (the reminder is not theirs)",
@@ -606,6 +813,9 @@ async def pages() -> None:
         check("...what is left out and since when it is recorded, said on the page",
               "hisobga olinmagan: 1 admin, 1 o'qituvchi" in html and "dan yozilmoqda" in html)
         check("...the buttons table with the key", "Menyu: ✍️ Writing" in html and "menu:writing" in html)
+        check("...where the bot turned people back, and the last step named with its reason",
+              "Bot foydalanuvchini qaytargan joylar" in html and "savol o&#39;rniga insho yubordi" in html
+              and "Bot uni qaytardi: matn o&#39;qilmadi" in html)
         for q in ("days=7", "days=90", "days=abc", "days=-5", "days=1000000000000000000000", "src=instagram", "src=unknown",
                   "src=" + "x" * 500, "src=%3Cscript%3E", "days=7&src=nope"):
             r = await owner.get("/steps?" + q)
@@ -681,6 +891,8 @@ async def main() -> int:
     await buffer_rules()
     await tracker_rules()
     await dispatcher_rules()
+    await poison_and_shutdown()
+    await gaps_rules()
     events._buffer.clear()
     await seed()
     await numbers()

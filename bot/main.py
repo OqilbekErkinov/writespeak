@@ -79,10 +79,14 @@ def build_dispatcher() -> Dispatcher:
     # everything else is for private chats only, so nothing said in the group
     # is ever taken for a student's input.
     dp.include_router(crm.router)
+    from bot.handlers import chat_member, survey
+
+    dp.include_router(chat_member.router)  # a user blocking the bot is a step too (bot/utils/events.py)
     private = Router(name="private_chats")
     private.message.filter(F.chat.type == "private")
     private.include_router(admin_tools.router)  # the admins' /emoji and /post, and the message each one awaits
     private.include_router(progress_quiz.router)  # the waiting card's questions, in any state
+    private.include_router(survey.router)  # the payment survey's one-tap answer (bot/utils/surveys.py), in any state
     private.include_router(check_retry.router)  # "🔁 Try again" on a stopped check, in its `failed` state
     private.include_router(start.router)
     private.include_router(language.router)
@@ -120,7 +124,7 @@ async def main() -> None:
     bot.session.middleware(PremiumEmoji())  # the admins' premium emoji in every message (bot/utils/premium_emoji.py)
     dp = build_dispatcher()
 
-    from bot.utils import capacity, check_guard, crm, events, nudges, sponsor_alerts
+    from bot.utils import capacity, check_guard, crm, events, nudges, sponsor_alerts, surveys
     from bot.utils.checks_back import notify_back
     from bot.utils.group_scheduler import run_group_jobs
     from bot.utils.vocab_reminders import run_vocab_reminders
@@ -154,6 +158,7 @@ async def main() -> None:
         asyncio.create_task(crm.run_heartbeat()),  # deploy/watchdog/watchdog.sh watches it
         asyncio.create_task(capacity.run_publisher()),  # the check gate's state, for the panel
         asyncio.create_task(nudges.run_nudges(bot)),  # re-engagement reminders (bot/utils/nudges.py)
+        asyncio.create_task(surveys.run_surveys(bot)),  # "what got in the way?" for those who stopped at the payment
         asyncio.create_task(events.run_flusher()),  # the users' steps to the database (bot/utils/events.py)
     ]
     try:

@@ -68,7 +68,7 @@ from bot.keyboards.writing_task_kb import (
 from bot.states.writing_states import WritingStates
 from bot.handlers import share  # the story card after a report (2026-11-16)
 from bot.utils import check_guard as guard
-from bot.utils import crm_events, nudges, runtime, stickers
+from bot.utils import crm_events, events, nudges, runtime, stickers
 from bot.utils import progress as live
 from bot.utils.input_extraction import read_images, read_text_input
 from bot.utils.messages import show_screen, strip_buttons
@@ -360,6 +360,7 @@ def _length_problem(data: dict) -> str | None:
 
 async def _ask_length(message: Message, state: FSMContext, data: dict, problem: str, lang: str) -> None:
     await state.set_state(WritingStates.confirming_length)
+    events.track(message.chat.id, events.FRICTION, why="answer_" + problem)
     words = count_words(data.get("answer_text", ""))
     if problem == "short":
         text = t("writing.short_answer", lang, words=words, min_words=MIN_ANSWER_WORDS[data["task_type"]],
@@ -543,6 +544,7 @@ async def _essay_as_question(message: Message, state: FSMContext, data: dict, la
     prompt = data.get("prompt_text", "")
     if not looks_like_essay(prompt):
         return False
+    events.track(message.chat.id, events.FRICTION, why="essay_as_question")
     parts = split_question(prompt)
     if parts:
         question, essay = parts

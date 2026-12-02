@@ -162,6 +162,15 @@ class Settings(BaseSettings):
     nudge_every_minutes: int = 10  # how often the due reminders are looked for
     nudge_min_gap_hours: int = 20  # two reminders to one student at least this far apart
     nudge_skip_active_minutes: int = 60  # a student using the bot right now is not interrupted (tried later)
+    # The one-tap payment survey (bot/utils/surveys.py, 2026-12-02): "what got in the way?" for a student who
+    # chose a pack and sent no receipt, or saw the paywall and chose none - asked survey_after_hours later
+    # (and only for steps up to survey_max_age_hours old), at most once per survey_repeat_days days, with the
+    # reminders' rules (hours, opt-out, gap). The question after a cancelled pack goes at once. false: none.
+    survey_enabled: bool = True
+    survey_after_hours: float = 3.0
+    survey_max_age_hours: float = 48.0
+    survey_repeat_days: int = 14
+    survey_max_per_round: int = 40
     # Text sent outside any flow that looks like an essay - this many words or more, English (bot/handlers/
     # fallback.py's smart entry): "Task 1 or Task 2?", the text kept as the answer.
     smart_entry_min_words: int = 60

@@ -185,6 +185,16 @@ tanlab chek yubormaganlar, eng ko'p bosilgan tugmalar; davr (7/30/90 kun) va man
 profilida ham «Botdagi qadamlari». Admin/o'qituvchi, test to'lovlar va yozuv boshlanishidan oldin qo'shilganlar
 hisobga olinmaydi. Test: `tests/steps_test.py`.
 
+### To'lov so'rovnomasi (nega to'lamadilar)
+
+`bot/utils/surveys.py` + `bot/handlers/survey.py` (2026-12-02): to'lovda to'xtaganlarga bitta tugmali savol —
+«nima halaqit berdi?» (narx / kartaga o'tkazish noqulay / ishonch / keyinroq / qanday to'lashni tushunmadim /
+hozircha kerak emas / boshqa). Uch payt: paketni bekor qilgan zahoti; paket tanlab 3 soat chek yubormaganlarga;
+paywallni ko'rib paket tanlamaganlarga. Eslatmalar qoidalari amal qiladi (10:00–20:00, o'chirib qo'ygan va
+bloklaganlarga yozilmaydi, hozir botdan foydalanayotganga yozilmaydi), har kishidan 14 kunda bir marta.
+Javob qadam sifatida yoziladi (`survey_answer`) va `/steps` dagi «Nega to'lamadilar?» kartasida odamlar bilan
+ko'rinadi. O'chirish: `SURVEY_ENABLED=false`. Test: `tests/survey_test.py`.
+
 ## Cheklovlar / ma'lum kamchiliklar
 
 - Ball — AI tomonidan Band Descriptors asosida chiqarilgan **taxminiy** baho, rasmiy IELTS

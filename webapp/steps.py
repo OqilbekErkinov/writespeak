@@ -147,22 +147,22 @@ def funnel(spec: list, people: dict[int, dict], approved: dict, only: set[int] |
 def stops(last: dict, ids: set[int], at: datetime, name_of: dict) -> dict:
     """The last thing each of `ids` did, grouped: {"n", "active", "rows": [{"label", "state", "n", "share",
     "people": [(id, name)]}]}. Someone whose last step is within STILL_ACTIVE of `at` is "active", not stopped."""
-    groups: dict[tuple[str, str | None], list[int]] = defaultdict(list)
+    groups: dict[tuple[str, str | None, str | None], list[int]] = defaultdict(list)
     active = 0
     for u in ids:
         if u not in last:
-            groups[("—", None)].append(u)
+            groups[("—", None, None)].append(u)
             continue
-        event, state, when = last[u]
+        event, state, when, why = last[u]
         if at - when < STILL_ACTIVE:
             active += 1
             continue
-        groups[(event, state)].append(u)
+        groups[(event, state, why)].append(u)
     total = sum(len(v) for v in groups.values())
     rows = []
-    for (event, state), users in sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+    for (event, state, why), users in sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0][0], kv[0][1] or "", kv[0][2] or "")):
         rows.append({
-            "label": step_labels.step(event) if event != "—" else "Hech qanday qadam yozilmagan",
+            "label": step_labels.step(event, {"why": why} if why else None) if event != "—" else "Hech qanday qadam yozilmagan",
             "event": event, "state": step_labels.state(state), "n": len(users), "share": pct(len(users), total),
             "people": [(u, name_of.get(u, str(u))) for u in sorted(users)[:SAMPLE_PEOPLE]],
         })
@@ -289,6 +289,24 @@ async def overview(session, at: datetime, days: int, source: str | None) -> dict
     pay["left_people"] = len(left_ids)
     pay["left_paid_later"] = len(later)
 
+    survey = await step_stats.survey(session, admins, window, at)
+    asked_names = await step_stats.names(session, [r[0] for r in survey["recent"]])
+    survey_view = {
+        "kinds": [{"kind": k, "label": step_labels.SURVEY_KINDS[k], "asked": survey["asked"].get(k, 0),
+                   "answered": survey["answered"].get(k, 0),
+                   "rate": pct(survey["answered"].get(k, 0), survey["asked"].get(k, 0)),
+                   "reasons": [{"label": step_labels.SURVEY_REASONS.get(why, why), "n": n,
+                                "share": pct(n, survey["answered"].get(k, 0))}
+                               for why, n in sorted(survey["answers"].get(k, {}).items(), key=lambda kv: (-kv[1], kv[0]))]}
+                  for k in step_labels.SURVEY_KINDS],
+        "recent": [{"id": u, "name": asked_names.get(u, str(u)), "kind": step_labels.SURVEY_KINDS.get(k, k),
+                    "reason": step_labels.SURVEY_REASONS.get(why, why), "ago": insights.ago(w)}
+                   for u, k, why, w in survey["recent"]],
+        "asked": sum(survey["asked"].values()), "answered": sum(survey["answered"].values()),
+    }
+    friction = await step_stats.friction(session, admins, window, at)
+    for f in friction:
+        f["label"] = step_labels.FRICTION.get(f["why"], f["why"] or "—")
     buttons = await step_stats.top_buttons(session, admins, window, at)
     for b in buttons:
         b["label"] = step_labels.step(b["event"])
@@ -296,6 +314,7 @@ async def overview(session, at: datetime, days: int, source: str | None) -> dict
     return {
         **out, "empty": False, "window": insights.fmt(window), "cohort": len(cohort), "way_in": way_in,
         "pay_way": pay_way, "pay_base": len(pay_base), "stopped": stopped, "pay": pay, "buttons": buttons,
+        "friction": friction, "survey": survey_view,
         "left_out": await _left_out(session),
         "recorded": await step_stats.counts(session, window),
     }

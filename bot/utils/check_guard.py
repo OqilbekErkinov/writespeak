@@ -347,11 +347,13 @@ async def _refuse_quota(card: Message, state: FSMContext, failed_state, lang: st
     user_id = card.chat.id
     if quota.busy:
         logger.info("Check refused for user %s: another one is being graded", user_id)
+        events.track(user_id, events.FRICTION, why="busy")
         await refuse(card, state, failed_state, lang, t("check.busy", lang))
     elif quota.paused:  # a test window, or OpenAI's credit gone: told when checks are back (checks_back.py)
         from bot.utils.checks_back import remember  # noqa: PLC0415
 
         logger.info("Check refused for user %s: checks are paused", user_id)
+        events.track(user_id, events.FRICTION, why="paused")
         await remember(user_id)
         await refuse(card, state, failed_state, lang, t("quota.paused", lang))
     else:

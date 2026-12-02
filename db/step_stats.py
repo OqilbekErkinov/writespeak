@@ -85,18 +85,18 @@ async def approved_users(session: AsyncSession, admin_ids: set[int], since: date
 
 
 async def last_steps(session: AsyncSession, admin_ids: set[int], since: datetime, now: datetime,
-                     source: str | None = None) -> dict[int, tuple[str, str | None, datetime]]:
-    """{user id: (their last step, the FSM state it arrived in, when)} for the cohort. The reminders the bot
-    sent do not count - they are not something the user did."""
+                     source: str | None = None) -> dict[int, tuple[str, str | None, datetime, str | None]]:
+    """{user id: (their last step, the FSM state it arrived in, when, why - for a step where the bot turned them
+    back)} for the cohort. The reminders the bot sent do not count - they are not something the user did."""
     people = select(User.id).where(*cohort_conditions(admin_ids, since, now, source))
     rows = (await session.execute(
         select(UserEvent.user_id, UserEvent.event, func.json_extract_path_text(UserEvent.meta, "st"),
-               UserEvent.created_at)
+               UserEvent.created_at, func.json_extract_path_text(UserEvent.meta, "why"))
         .where(UserEvent.user_id.in_(people), UserEvent.event != ev.NUDGE_SENT)
         .distinct(UserEvent.user_id)
         .order_by(UserEvent.user_id, UserEvent.created_at.desc(), UserEvent.id.desc())
     )).all()
-    return {r[0]: (r[1], r[2] or None, r[3]) for r in rows}
+    return {r[0]: (r[1], r[2] or None, r[3], r[4] or None) for r in rows}
 
 
 async def names(session: AsyncSession, user_ids: list[int]) -> dict[int, str]:
@@ -191,6 +191,44 @@ async def top_buttons(session: AsyncSession, admin_ids: set[int], since: datetim
         .group_by(UserEvent.event).order_by(func.count().desc(), UserEvent.event).limit(limit)
     )).mappings().all()
     return [dict(r) for r in rows]
+
+
+async def friction(session: AsyncSession, admin_ids: set[int], since: datetime, now: datetime) -> list[dict]:
+    """Where the bot turned the students back (a "friction" step: unreadable input, a too short answer, an essay
+    where the question belongs, "your last check is still running"...) in the window: {"why", "times", "users"},
+    the most common first."""
+    students = select(User.id).where(*_students(admin_ids))
+    why = func.json_extract_path_text(UserEvent.meta, "why")
+    rows = (await session.execute(
+        select(why.label("why"), func.count().label("times"), func.count(func.distinct(UserEvent.user_id)).label("users"))
+        .where(UserEvent.event == ev.FRICTION, UserEvent.created_at >= since, UserEvent.created_at <= now,
+               UserEvent.user_id.in_(students))
+        .group_by(why).order_by(func.count().desc(), why)
+    )).mappings().all()
+    return [dict(r) for r in rows]
+
+
+async def survey(session: AsyncSession, admin_ids: set[int], since: datetime, now: datetime, recent: int = 25) -> dict:
+    """The payment survey in the window (bot/utils/surveys.py): {"asked": {kind: people asked}, "answers": {kind:
+    {reason: people}}, "answered": {kind: people}, "recent": [(user id, kind, reason, when)]} - students only."""
+    students = select(User.id).where(*_students(admin_ids))
+    kind = func.json_extract_path_text(UserEvent.meta, "kind")
+    reason = func.json_extract_path_text(UserEvent.meta, "reason")
+    window = [UserEvent.created_at >= since, UserEvent.created_at <= now, UserEvent.user_id.in_(students)]
+    asked = {r[0]: r[1] for r in (await session.execute(
+        select(kind, func.count(func.distinct(UserEvent.user_id))).where(UserEvent.event == ev.SURVEY_ASKED, *window)
+        .group_by(kind))).all()}
+    answers: dict[str, dict[str, int]] = {}
+    for k, why, n in (await session.execute(
+            select(kind, reason, func.count(func.distinct(UserEvent.user_id)))
+            .where(UserEvent.event == ev.SURVEY_ANSWER, *window).group_by(kind, reason))).all():
+        answers.setdefault(k, {})[why] = n
+    latest = (await session.execute(
+        select(UserEvent.user_id, kind, reason, UserEvent.created_at)
+        .where(UserEvent.event == ev.SURVEY_ANSWER, *window)
+        .order_by(UserEvent.created_at.desc(), UserEvent.id.desc()).limit(recent))).all()
+    return {"asked": asked, "answers": answers, "answered": {k: sum(v.values()) for k, v in answers.items()},
+            "recent": [tuple(r) for r in latest]}
 
 
 async def recent_steps(session: AsyncSession, user_id: int, limit: int = 150) -> list[tuple]:

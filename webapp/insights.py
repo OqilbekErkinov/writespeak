@@ -351,7 +351,7 @@ async def user_profile(session, user_id: int) -> dict | None:
 
     chronological = sorted((c for c in checks if c["band"] is not None), key=lambda c: c["at"])
     # every button and message they sent, newest first (bot/utils/events.py): where they went and where they stopped
-    steps = [{"at": at, "when": fmt(at), "ago": ago(at), "label": step_labels.step(event),
+    steps = [{"at": at, "when": fmt(at), "ago": ago(at), "label": step_labels.step(event, meta),
               "state": step_labels.state((meta or {}).get("st")) if (meta or {}).get("st") else "",
               "detail": step_detail(meta)} for event, at, meta in await step_stats.recent_steps(session, user_id)]
     return {
@@ -383,7 +383,7 @@ async def user_profile(session, user_id: int) -> dict | None:
 
 def step_detail(meta: dict | None) -> str:
     """A step's small facts for the profile ("coins 10 · kind writing_task2"); the flow state is shown apart."""
-    return " · ".join(f"{k} {v}" for k, v in (meta or {}).items() if k != "st")
+    return " · ".join(f"{k} {v}" for k, v in (meta or {}).items() if k not in ("st", "why", "reason"))
 
 
 # --- every check -----------------------------------------------------------------------------------------

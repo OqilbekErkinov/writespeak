@@ -32,6 +32,7 @@ import re
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import delete, insert
+from sqlalchemy import exc as sa_exc
 
 from db.database import get_session
 from db.models import UserEvent
@@ -58,6 +59,12 @@ PACK_CHOSEN = "pack_chosen"
 RECEIPT_SENT = "receipt_sent"
 PAY_CANCELLED = "pay_cancelled"
 NUDGE_SENT = "nudge_sent"
+RECEIPT_EXPIRED = "receipt_expired"  # a receipt for a pack tapped over a day ago
+FRICTION = "friction"  # the bot turned them back: input not readable, too short, an essay as the question, busy...
+BLOCKED = "blocked_bot"  # they blocked (or deleted) the bot
+UNBLOCKED = "unblocked_bot"
+SURVEY_ASKED = "survey_asked"  # the payment question was sent (bot/utils/surveys.py): its kind
+SURVEY_ANSWER = "survey_answer"  # one tap on a reason: the kind and the reason (bot/handlers/survey.py)
 
 _buffer: list[dict] = []
 _dropped = 0
@@ -126,13 +133,51 @@ async def flush() -> int:
                 await session.execute(insert(UserEvent), batch)
                 await session.commit()
             written += len(batch)
-        except Exception:  # noqa: BLE001 - the database is away: try again at the next flush
+        except Exception as e:  # noqa: BLE001
+            if _is_poison(e) and len(batch) > 1:
+                # the data is the trouble, not the database: one bad row must not hold the others for ever
+                written += await _one_by_one(batch)
+                continue
+            if _is_poison(e):
+                logger.error("A step the database refuses was dropped: %r", batch[0], exc_info=True)
+                continue
+            # the database is away: try again at the next flush
             logger.warning("%s steps not written - kept for the next flush", len(batch), exc_info=True)
             _buffer[:0] = batch[: max(0, MAX_BUFFER - len(_buffer))]
             return written
     if _dropped:
         logger.warning("%s steps dropped while the buffer was full", _dropped)
         _dropped = 0
+    return written
+
+
+def _is_poison(error: BaseException) -> bool:
+    """True when the batch itself is refused (a value the column cannot take, a value that cannot be turned into
+    JSON) - as opposed to a database that cannot be reached, whose batch is kept and tried again."""
+    if isinstance(error, (sa_exc.DataError, sa_exc.IntegrityError)):  # a value the column cannot take
+        return True
+    if isinstance(error, sa_exc.DBAPIError):  # the connection, the server, a missing table: not the data's fault
+        return False
+    # a value that cannot be turned into JSON / bound (psycopg raises it as it is, SQLAlchemy as a StatementError)
+    return isinstance(error, (sa_exc.StatementError, TypeError, ValueError, OverflowError))
+
+
+async def _one_by_one(batch: list[dict]) -> int:
+    """A refused batch, row by row: the rows that go in are written, the ones the database refuses are logged and
+    dropped, and a database that goes away halfway keeps the rest for the next flush."""
+    written = 0
+    for i, row in enumerate(batch):
+        try:
+            async with get_session() as session:
+                await session.execute(insert(UserEvent), [row])
+                await session.commit()
+            written += 1
+        except Exception as e:  # noqa: BLE001
+            if _is_poison(e):
+                logger.error("A step the database refuses was dropped: %r", row, exc_info=True)
+                continue
+            _buffer[:0] = batch[i: i + max(0, MAX_BUFFER - len(_buffer))]
+            break
     return written
 
 

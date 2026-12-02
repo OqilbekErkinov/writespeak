@@ -57,7 +57,7 @@ from bot.keyboards.payment_kb import (
     rejected_kb,
 )
 from bot.states.payment_states import PaymentStates
-from bot.utils import crm, crm_events, events, panel_access, stickers
+from bot.utils import crm, crm_events, events, panel_access, stickers, surveys
 from bot.utils.coins import CENTER_PACKS, COIN_PACKS, pack_price
 from bot.utils.gifts import gift_link
 from bot.utils.quota import format_som
@@ -226,6 +226,7 @@ async def cancel_payment(callback: CallbackQuery, state: FSMContext, lang: str) 
     except TelegramBadRequest:
         pass
     await callback.message.answer(t("pay.cancelled", lang), reply_markup=main_menu_kb(lang))
+    await surveys.ask_now(callback.message, lang, "cancel")  # "what got in the way?" - one tap (bot/utils/surveys.py)
 
 
 def _is_receipt_file(document: Document) -> bool:
@@ -267,6 +268,7 @@ async def receive_receipt(message: Message, state: FSMContext, lang: str) -> Non
 
     await state.clear()
     if outcome == "expired":
+        events.track(message.from_user.id, events.RECEIPT_EXPIRED)
         await _request_expired(message, request, lang)
         return
     if request is None:

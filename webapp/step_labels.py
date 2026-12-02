@@ -19,6 +19,45 @@ STEPS = {
     "receipt_sent": "Chek yubordi",
     "pay_cancelled": "To'lovni bekor qildi",
     "nudge_sent": "Eslatma yuborildi",
+    "receipt_expired": "Muddati o'tgan paket uchun chek yubordi",
+    "blocked_bot": "Botni bloklab ketdi",
+    "unblocked_bot": "Botni qayta ochdi",
+    "friction": "Bot uni qaytardi",
+    "survey_asked": "To'lov bo'yicha savol yuborildi",
+    "survey_answer": "To'lov savoliga javob berdi",
+}
+
+# the payment survey (bot/utils/surveys.py): when it was asked, and what the student answered
+SURVEY_KINDS = {
+    "cancel": "Paketni bekor qilgach (shu zahoti)",
+    "receipt": "Paket tanlab, chek yubormaganlardan",
+    "pack": "Paywallni ko'rib, paket tanlamaganlardan",
+}
+SURVEY_REASONS = {
+    "price": "💰 Narx qimmat", "method": "💳 Kartaga o'tkazish noqulay", "trust": "🤔 Avval ishonch hosil qilmoqchi",
+    "later": "⏳ Keyinroq to'laydi", "how": "🧾 Qanday to'lashni tushunmagan", "no_need": "🙂 Hozircha kerak emas",
+    "other": "✍️ Boshqa sabab (adminga yozadi)",
+}
+
+# why the bot turned a user back (the `why` of a "friction" step)
+FRICTION = {
+    "input_unsupported": "fayl turi qo'llab-quvvatlanmaydi / PDF juda uzun",
+    "input_too_big": "fayl juda katta",
+    "input_not_received": "fayl yetib kelmadi",
+    "input_bad_image": "rasm ochilmadi",
+    "input_unreadable": "matn o'qilmadi",
+    "chart_unsupported": "grafik rasmi mos emas",
+    "chart_unreadable": "grafik rasmi o'qilmadi",
+    "chart_photo_only": "grafik o'rniga rasm emas narsa yubordi",
+    "answer_short": "javob juda qisqa",
+    "answer_long": "javob juda uzun",
+    "essay_as_question": "savol o'rniga insho yubordi",
+    "audio_only": "Speaking'da matn yubordi (ovoz kerak edi)",
+    "recording_short": "yozuv juda qisqa",
+    "no_speech": "yozuvda ovoz topilmadi",
+    "not_english": "yozuv inglizcha emas",
+    "busy": "avvalgi tekshiruvi tugamagan edi",
+    "paused": "tekshiruvlar vaqtincha to'xtatilgan edi",
 }
 
 MENUS = {
@@ -86,8 +125,13 @@ STATES = {
 }
 
 
-def step(event: str) -> str:
-    """The panel's name for a step key ("tap:writing:task1" -> "Writing Task 1 ni tanladi")."""
+def step(event: str, meta: dict | None = None) -> str:
+    """The panel's name for a step key ("tap:writing:task1" -> "Writing Task 1 ni tanladi"). A "friction" step
+    says why the bot turned the user back, when `meta` has it."""
+    if event == "survey_answer" and meta and meta.get("reason"):
+        return STEPS[event] + ": " + SURVEY_REASONS.get(meta["reason"], str(meta["reason"]))
+    if event == "friction" and meta and meta.get("why"):
+        return STEPS[event] + ": " + FRICTION.get(meta["why"], str(meta["why"]))
     if event in STEPS:
         return STEPS[event]
     kind, _, rest = event.partition(":")

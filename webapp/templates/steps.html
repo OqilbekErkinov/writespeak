@@ -88,6 +88,37 @@
 </div>
 {{ stop_card("To'lov oynasini ko'rib, paket tanlamaganlar", "paketlar ko'rsatildi, lekin hech qaysisini bosmadi", d.stopped.no_pack) }}
 
+<h2 class="st-h2">Nega to'lamadilar? <span class="muted fn-sub">— odamlarning o'z javobi (bitta tugma)</span></h2>
+<div class="card">
+  <div class="fn-sum st-sum2">
+    <div><b class="num">{{ d.survey.asked }}</b><span>kishidan so'ralgan</span></div>
+    <div><b class="num">{{ d.survey.answered }}</b><span>javob bergan{% if d.survey.asked %} ({{ ((d.survey.answered / d.survey.asked) * 100)|round|int }}%){% endif %}</span></div>
+  </div>
+  <div class="fn-two">
+  {% for k in d.survey.kinds %}
+    <div>
+      <h3 class="st-h3">{{ k.label }} <span class="muted fn-sub">— {{ k.asked }} so'ralgan, {{ k.answered }} javob{% if k.rate is not none %} ({{ k.rate }}%){% endif %}</span></h3>
+      {% if k.reasons %}
+      <div class="table-scroll"><table>
+        <tr><th>Sabab</th><th class="r">Kishi</th><th class="r">Ulushi</th></tr>
+        {% for r in k.reasons %}<tr><td class="strong">{{ r.label }}</td><td class="r num">{{ r.n }}</td><td class="r num">{{ r.share }}%</td></tr>{% endfor %}
+      </table></div>
+      {% else %}<div class="empty">Hali javob yo'q.</div>{% endif %}
+    </div>
+  {% endfor %}
+  </div>
+  {% if d.survey.recent %}
+  <h3 class="st-h3">Oxirgi javoblar <span class="muted fn-sub">— kerak bo'lsa ular bilan gaplashing</span></h3>
+  <div class="table-scroll"><table>
+    <tr><th>Kim</th><th>Qachon so'ralgan</th><th>Javobi</th><th>Qachon</th></tr>
+    {% for r in d.survey.recent %}<tr><td class="strong"><a href="/users/{{ r.id }}">{{ r.name }}</a></td><td>{{ r.kind }}</td><td>{{ r.reason }}</td><td class="num">{{ r.ago }}</td></tr>{% endfor %}
+  </table></div>
+  {% endif %}
+  <p class="hint">Savol 3 holatda yuboriladi: paketni bekor qilganda (shu zahoti), paket tanlab chek yubormaganlarga va
+    paywallni ko'rib paket olmaganlarga (3 soatdan keyin, 10:00–20:00 oralig'ida). Har kishidan 14 kunda bir marta so'raladi.
+    «Boshqa sabab» bosganlar adminga yozishga yo'naltiriladi — ular «Murojaatlar»da ko'rinadi.</p>
+</div>
+
 <h2 class="st-h2">To'lov — batafsil</h2>
 <div class="card">
   <div class="fn-sum st-sum4">
@@ -144,6 +175,19 @@
   </table></div>
   {% if d.pay.left_total > d.pay.left|length %}<p class="hint">Yana {{ d.pay.left_total - d.pay.left|length }} ta ko'rsatilmadi.</p>{% endif %}
   {% else %}<div class="empty">Hozircha yo'q.</div>{% endif %}
+</div>
+
+<div class="card">
+  <h2>Bot foydalanuvchini qaytargan joylar <span class="muted fn-sub">— nima uchun «qayta yuboring» dedi</span></h2>
+  {% if d.friction %}
+  <div class="table-scroll"><table>
+    <tr><th>Sabab</th><th class="r">Necha marta</th><th class="r">Necha kishi</th></tr>
+    {% for f in d.friction %}<tr><td class="strong">{{ f.label }}</td><td class="r num">{{ f.times }}</td><td class="r num">{{ f.users }}</td></tr>{% endfor %}
+  </table></div>
+  <p class="hint">Fayl o'qilmadi, javob juda qisqa, insho savol o'rniga yuborildi, Speaking'da matn yuborildi,
+    avvalgi tekshiruv tugamagan edi va shunga o'xshash holatlar. Ko'p takrorlansa — o'sha qadam odamlarni
+    yo'qotayotgan bo'lishi mumkin.</p>
+  {% else %}<div class="empty">Hali bunday holat bo'lmagan.</div>{% endif %}
 </div>
 
 <div class="card">

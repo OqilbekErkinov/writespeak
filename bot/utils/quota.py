@@ -133,9 +133,11 @@ def free_check_note(quota: Quota, lang: str) -> str:
 
 async def send_paywall(message: Message, lang: str = "uz", quota: Quota | None = None) -> None:
     if quota is not None and quota.busy:
+        events.track(message.chat.id, events.FRICTION, why="busy")
         await message.answer(t("check.busy", lang))
         return
     if await runtime.checks_paused_for(message.chat.id):
+        events.track(message.chat.id, events.FRICTION, why="paused")
         await message.answer(t("quota.paused", lang))
         # It promises a message when checks are back: bot/utils/checks_back.py.
         from bot.utils.checks_back import remember

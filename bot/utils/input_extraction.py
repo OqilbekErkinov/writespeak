@@ -34,6 +34,7 @@ from aiogram.exceptions import TelegramBadRequest, TelegramNetworkError, Telegra
 from aiogram.types import Message
 
 from bot.i18n import t
+from bot.utils import events
 from bot.utils.album import collect_album
 from db.models import SourceType
 from services.ai import usage
@@ -119,25 +120,27 @@ async def read_text_input(message: Message, lang: str, ocr_mode: str = "verbatim
     notice = await message.answer(t("input.reading", lang)) if slow else None
     result: ExtractedInput | None = None
     error: str | None = None
+    why = "unreadable"  # what the step records when the input is turned back (bot/utils/events.py)
     try:
         with usage.track(f"input user={message.from_user.id}") as calls:
             result = await _extract_text(messages, message.bot, message.from_user.id, lang, ocr_mode)
         if calls:
             result.cost = usage.summary(calls)
     except UnsupportedInputError as e:
-        error = str(e)
+        error, why = str(e), "unsupported"
     except TelegramBadRequest as e:
         logger.warning("Download failed for user %s: %s", message.from_user.id, e)
         error = t("input.file_too_big" if "too big" in str(e).lower() else "writing.could_not_read", lang)
+        why = "too_big" if "too big" in str(e).lower() else "unreadable"
     except ReceiveFailed:  # logged where it happened
-        error = _not_received(message, lang)
+        error, why = _not_received(message, lang), "not_received"
     except Exception as e:
         if is_image_error(e):  # OpenAI couldn't open the picture: the sender can fix that
             logger.warning("The vision model turned an image of user %s down: %s", message.from_user.id, e)
-            error = t("input.bad_image", lang)
+            error, why = t("input.bad_image", lang), "bad_image"
         else:
             logger.exception("Input extraction failed for user %s", message.from_user.id)
-            error = t("writing.could_not_read", lang)
+            error, why = t("writing.could_not_read", lang), "unreadable"
 
     if notice is not None:
         try:
@@ -148,6 +151,7 @@ async def read_text_input(message: Message, lang: str, ocr_mode: str = "verbatim
     if error is None and not result.text:
         error = t("writing.could_not_read", lang)
     if error is not None:
+        events.track(message.from_user.id, events.FRICTION, why="input_" + why)
         await message.answer(error)
         return None
     return result
@@ -173,10 +177,12 @@ async def read_images(message: Message, lang: str) -> list[str] | None:
             image_bytes, _, image_ext = await asyncio.to_thread(_prepare_image, content, lang)
             paths.append(_store(m.from_user.id, image_bytes, image_ext))
     except UnsupportedInputError as e:
+        events.track(message.from_user.id, events.FRICTION, why="chart_unsupported")
         await message.answer(str(e))
         return None
     except TelegramBadRequest as e:
         logger.warning("Chart download failed for user %s: %s", message.from_user.id, e)
+        events.track(message.from_user.id, events.FRICTION, why="chart_unreadable")
         await message.answer(t("input.file_too_big" if "too big" in str(e).lower() else "writing.could_not_read", lang))
         return None
     except ReceiveFailed:  # logged where it happened; the step waits for the picture again
@@ -187,6 +193,7 @@ async def read_images(message: Message, lang: str) -> list[str] | None:
         await message.answer(t("writing.could_not_read", lang))
         return None
     if not paths:
+        events.track(message.from_user.id, events.FRICTION, why="chart_photo_only")
         await message.answer(t("writing.chart_photo_only", lang))
         return None
     return paths

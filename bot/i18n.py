@@ -949,6 +949,31 @@ _T: dict[str, dict[str, str]] = {
     },
     "nudge.off_toast": {"uz": "🔕 Eslatmalar o'chirildi", "ru": "🔕 Напоминания отключены"},
     "nudge.on_toast": {"uz": "🔔 Eslatmalar yoqildi", "ru": "🔔 Напоминания включены"},
+    # the one-tap payment survey (bot/utils/surveys.py, bot/handlers/survey.py)
+    "survey.q_cancel": {
+        "uz": "Paketni bekor qildingiz. Nima sabab bo'ldi? 🙏\n\nBitta tugmani bosing — javobingiz botni sizga qulayroq qilishga yordam beradi.",
+        "ru": "Вы отменили пакет. Что помешало? 🙏\n\nНажмите одну кнопку — ваш ответ поможет сделать бот удобнее.",
+    },
+    "survey.q_receipt": {
+        "uz": "Siz paket tanlagan edingiz, lekin to'lov yakunlanmadi. Nima halaqit berdi? 🙏\n\nBitta tugmani bosing — javobingiz botni sizga qulayroq qilishga yordam beradi.",
+        "ru": "Вы выбрали пакет, но оплата не завершилась. Что помешало? 🙏\n\nНажмите одну кнопку — ваш ответ поможет сделать бот удобнее.",
+    },
+    "survey.q_pack": {
+        "uz": "Coinlaringiz tugagan edi, lekin paket olmadingiz. Nima sabab bo'ldi? 🙏\n\nBitta tugmani bosing — javobingiz botni sizga qulayroq qilishga yordam beradi.",
+        "ru": "Коины закончились, но пакет вы не взяли. Что помешало? 🙏\n\nНажмите одну кнопку — ваш ответ поможет сделать бот удобнее.",
+    },
+    "survey.r_price": {"uz": "💰 Narx qimmat", "ru": "💰 Дорого"},
+    "survey.r_method": {"uz": "💳 Kartaga o'tkazish noqulay", "ru": "💳 Неудобно переводить на карту"},
+    "survey.r_trust": {"uz": "🤔 Avval ishonch hosil qilmoqchiman", "ru": "🤔 Хочу сначала убедиться в качестве"},
+    "survey.r_later": {"uz": "⏳ Keyinroq to'layman", "ru": "⏳ Оплачу позже"},
+    "survey.r_how": {"uz": "🧾 Qanday to'lashni tushunmadim", "ru": "🧾 Не понял, как оплатить"},
+    "survey.r_no_need": {"uz": "🙂 Hozircha kerak emas", "ru": "🙂 Пока не нужно"},
+    "survey.r_other": {"uz": "✍️ Boshqa sabab", "ru": "✍️ Другая причина"},
+    "survey.thanks": {"uz": "Rahmat! Javobingiz qabul qilindi 🙏", "ru": "Спасибо! Ваш ответ принят 🙏"},
+    "survey.thanks_other": {
+        "uz": "Rahmat! Sababni adminga yozib qoldiring — o'qiymiz va javob beramiz 👇",
+        "ru": "Спасибо! Напишите причину админу — мы прочитаем и ответим 👇",
+    },
     # under a report (bot/utils/nudges.py what_next): the coins left
     "next.balance_ok": {
         "uz": "🟡 Balansingizda <b>{balance} coin</b> — yana <b>{checks}</b> ta tekshiruvga yetadi.",
