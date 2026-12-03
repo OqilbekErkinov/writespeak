@@ -54,7 +54,8 @@ def classify(event: TelegramObject) -> tuple[str, int] | None:
         command = _COMMAND.match(text)
         if command:
             return f"cmd:{command.group(1).lower()}", user.id
-        return f"msg:{event.content_type}", user.id
+        # .value: content_type is a str enum, and in an f-string Python 3.11 writes "ContentType.TEXT"
+        return f"msg:{getattr(event.content_type, 'value', event.content_type)}", user.id
     return None
 
 

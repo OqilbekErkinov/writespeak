@@ -11,8 +11,11 @@ from bot.keyboards.nav_kb import CB_BACK_MAIN
 CB_HOME = "gr:home"
 CB_CREATE = "gr:create"
 CB_REQUEST = "gr:req"
+CB_REQUEST_CERT = "gr:req_cert"  # apply with an IELTS result (a photo / PDF of it)
+CB_REQUEST_SPEAKING = "gr:req_sp"  # apply with a Speaking check done in the bot
 CB_TEACHER_OK_PREFIX = "gr:t_ok:"  # + user id (admin decision)
 CB_TEACHER_NO_PREFIX = "gr:t_no:"
+CB_TEACHER_NO_CANCEL = "gr:t_cancel"  # the admin changes their mind while the reason is awaited
 CB_MEMBER_HOME = "gr:member"
 CB_GROUP_PREFIX = "gr:g:"  # + group id
 CB_STATS_PREFIX = "gr:stats:"  # + group id
@@ -95,6 +98,18 @@ def no_group_kb(lang: str) -> InlineKeyboardMarkup:
 
 def request_teacher_kb(lang: str) -> InlineKeyboardMarkup:
     return _kb([[_button(t("group.btn_request", lang), CB_REQUEST)], _back_row(lang, CB_HOME)])
+
+
+def teacher_requirements_kb(lang: str) -> InlineKeyboardMarkup:
+    return _kb([
+        [_button(t("group.btn_send_cert", lang), CB_REQUEST_CERT)],
+        [_button(t("group.btn_use_speaking", lang), CB_REQUEST_SPEAKING)],
+        _back_row(lang, CB_HOME),
+    ])
+
+
+def teacher_reject_cancel_kb() -> InlineKeyboardMarkup:
+    return _kb([[_button("↩️ Bekor qilish", CB_TEACHER_NO_CANCEL)]])
 
 
 def teacher_review_kb(user_id: int) -> InlineKeyboardMarkup:

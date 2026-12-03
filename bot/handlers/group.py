@@ -44,7 +44,7 @@ from bot.utils.report_names import with_ai_note
 from db import crud
 from db.crud import CRITERIA_LABELS
 from db.database import get_session
-from db.models import Group, User, UserRole
+from db.models import SPEAKING_LABELS, Group, User, UserRole
 from services.pdf.group_reports import build_group_excel, build_group_pdf, build_parent_report_pdf
 from services.storage.file_storage import read_file
 
@@ -55,6 +55,12 @@ router = Router(name="group")
 DEFAULT_SPONSOR_LIMIT = 3
 
 RECENT_WORKS = 6
+# What a teacher request needs (the owner, 2026-12-03: any student could send one and nobody could tell them
+# apart): an IELTS result with at least these two bands, or a Speaking check in the bot at least this high
+TEACHER_SPEAKING_MIN = 7.0
+TEACHER_WRITING_MIN = 6.5
+REQUEST_PENDING_TTL = 7 * 24 * 3600  # one request waits at a time; unanswered for a week, it can be sent again
+REJECT_REASON_MAX = 400  # the reason goes into the request's caption too (Telegram's 1024)
 SEND_PAUSE = 0.05
 _TASHKENT = timedelta(hours=5)
 
@@ -85,12 +91,17 @@ def _can_open_group(user: User | None, user_id: int) -> bool:
     )
 
 
-async def _notify(bot, user: User | None, key: str, **kwargs) -> bool:
-    """Messages another user in their own language; a blocked bot is not an error here."""
+async def _notify(bot, user: User | None, key: str, reason: str | None = None, **kwargs) -> bool:
+    """Messages another user in their own language; a blocked bot is not an error here. `reason`: an admin's
+    own words, added under the message."""
     if user is None:
         return False
     try:
-        await bot.send_message(user.id, t(key, user.language or "uz", **kwargs), disable_web_page_preview=True)
+        lang = user.language or "uz"
+        text = t(key, lang, **kwargs)
+        if reason:
+            text += "\n\n" + t("group.reject_reason", lang, reason=_esc(reason))
+        await bot.send_message(user.id, text, disable_web_page_preview=True)
         return True
     except Exception:
         logger.info("Could not notify user %s (%s)", user.id, key)
@@ -218,64 +229,247 @@ async def receive_group_name(message: Message, state: FSMContext, lang: str) -> 
     await message.answer(t("group.created", lang) + "\n\n" + text, reply_markup=markup, disable_web_page_preview=True)
 
 
+def _pending_key(user_id: int) -> str:
+    return f"teacher_req:{user_id}"
+
+
+async def _may_apply(callback: CallbackQuery, lang: str) -> bool:
+    """False - with the right screen shown - for a teacher already, or while a request waits for an answer."""
+    async with get_session() as session:
+        user = await crud.get_user(session, callback.from_user.id)
+    if _can_open_group(user, callback.from_user.id):
+        text, markup = await _home(callback.from_user.id, lang)
+        await show_screen(callback, text, markup)
+        return False
+    if await redis().exists(_pending_key(callback.from_user.id)):
+        await show_screen(callback, t("group.request_pending", lang), kb.back_kb(lang, kb.CB_HOME))
+        return False
+    return True
+
+
 @router.callback_query(F.data == kb.CB_REQUEST)
-async def request_teacher(callback: CallbackQuery, lang: str) -> None:
+async def request_teacher(callback: CallbackQuery, state: FSMContext, lang: str) -> None:
+    """The requirements first: nothing goes to the admins before one of them is met."""
     await callback.answer()
-    tg = callback.from_user
+    await state.clear()
+    if not await _may_apply(callback, lang):
+        return
+    await show_screen(
+        callback,
+        t("group.teacher_requirements", lang, speaking=TEACHER_SPEAKING_MIN, writing=TEACHER_WRITING_MIN),
+        kb.teacher_requirements_kb(lang),
+    )
+
+
+async def _send_request(bot, tg, evidence: str, photo: str | None = None, document: str | None = None,
+                        report: bytes | None = None) -> bool:
+    """The request to the admins, with its evidence. False: one is already waiting, or no admin got it."""
+    key = _pending_key(tg.id)
+    if not await redis().set(key, "1", nx=True, ex=REQUEST_PENDING_TTL):
+        return False
     username = f" (@{tg.username})" if tg.username else ""
     text = (
         "🏫 <b>O'qituvchi bo'lish so'rovi</b>\n\n"
         f"Foydalanuvchi: {_esc(tg.full_name)}{username}\n"
-        f"Telegram ID: <code>{tg.id}</code>\n\n"
+        f"Telegram ID: <code>{tg.id}</code>\n"
+        f"{evidence}\n\n"
         "Tasdiqlansa, u guruh ochib, talabalarini kuzata oladi va ularga o'z coinlarini ulasha oladi."
     )
+    markup = kb.teacher_review_kb(tg.id)
+    delivered = False
     for admin_id in settings.admin_ids:
-        try:
-            await callback.bot.send_message(admin_id, text, reply_markup=kb.teacher_review_kb(tg.id))
+        try:  # an admin may not have opened the bot; others still get it
+            if photo:
+                await bot.send_photo(admin_id, photo, caption=text, reply_markup=markup)
+            elif document:
+                await bot.send_document(admin_id, document, caption=text, reply_markup=markup)
+            else:
+                await bot.send_message(admin_id, text, reply_markup=markup)
+            delivered = True
+            if report:
+                await bot.send_document(admin_id, BufferedInputFile(report, filename=f"speaking_{tg.id}.pdf"))
         except Exception:
-            pass  # an admin may not have opened the bot; others still get it
-    await crm_events.teacher_request(tg)
-    await show_screen(callback, t("group.request_sent", lang), kb.back_kb(lang, kb.CB_HOME))
+            logger.info("Teacher request of %s did not fully reach admin %s", tg.id, admin_id)
+    if not delivered:
+        await redis().delete(key)
+        return False
+    await crm_events.teacher_request(tg, evidence)
+    return True
 
 
-async def _decide_teacher(callback: CallbackQuery, approve: bool) -> None:
+@router.callback_query(F.data == kb.CB_REQUEST_CERT)
+async def request_with_certificate(callback: CallbackQuery, state: FSMContext, lang: str) -> None:
+    await callback.answer()
+    if not await _may_apply(callback, lang):
+        return
+    await state.set_state(GroupStates.awaiting_certificate)
+    await show_screen(
+        callback,
+        t("group.ask_cert", lang, speaking=TEACHER_SPEAKING_MIN, writing=TEACHER_WRITING_MIN),
+        kb.back_kb(lang, kb.CB_REQUEST),
+    )
+
+
+def _not_navigation(message: Message) -> bool:
+    return message.text not in MENU_BUTTON_TEXTS and not (message.text or "").startswith("/")
+
+
+@router.message(GroupStates.awaiting_certificate, _not_navigation)
+async def receive_certificate(message: Message, state: FSMContext, lang: str) -> None:
+    photo = message.photo[-1].file_id if message.photo else None
+    document = None
+    mime = (message.document.mime_type or "") if message.document else ""
+    if mime == "application/pdf" or mime.startswith("image/"):
+        document = message.document.file_id
+    if not photo and not document:
+        await message.answer(t("group.cert_wrong", lang), reply_markup=kb.back_kb(lang, kb.CB_REQUEST))
+        return
+    await state.clear()
+    evidence = (
+        f"Dalil: 📄 <b>IELTS natijasi</b> (shu xabardagi fayl). Tekshiring: Speaking kamida "
+        f"{TEACHER_SPEAKING_MIN}, Writing kamida {TEACHER_WRITING_MIN}, ism va sana."
+    )
+    sent = await _send_request(message.bot, message.from_user, evidence, photo=photo, document=document)
+    await message.answer(
+        t("group.request_sent" if sent else "group.request_pending", lang), reply_markup=kb.back_kb(lang, kb.CB_HOME)
+    )
+
+
+@router.callback_query(F.data == kb.CB_REQUEST_SPEAKING)
+async def request_with_speaking(callback: CallbackQuery, state: FSMContext, lang: str) -> None:
+    await callback.answer()
+    await state.clear()
+    if not await _may_apply(callback, lang):
+        return
+    async with get_session() as session:
+        best = await crud.get_best_speaking(session, callback.from_user.id)
+    if best is None or best.overall_band < TEACHER_SPEAKING_MIN:
+        have = t("group.speaking_none", lang) if best is None else t(
+            "group.speaking_best", lang, band=_band(best.overall_band))
+        await show_screen(
+            callback,
+            t("group.speaking_short", lang, speaking=TEACHER_SPEAKING_MIN, have=have),
+            kb.back_kb(lang, kb.CB_REQUEST),
+        )
+        return
+    report = None
+    if best.feedback_pdf_path:
+        try:
+            report = read_file(best.feedback_pdf_path)
+        except OSError:
+            report = None  # past the upload retention: the admins find the check in the panel by its number
+    evidence = (
+        f"Dalil: 🎙 <b>Botdagi Speaking: {_band(best.overall_band)}</b> — {SPEAKING_LABELS[best.part.value]} "
+        f"#{best.id}, {_date(best.created_at)}"
+    )
+    sent = await _send_request(callback.bot, callback.from_user, evidence, report=report)
+    await show_screen(
+        callback, t("group.request_sent" if sent else "group.request_pending", lang), kb.back_kb(lang, kb.CB_HOME)
+    )
+
+
+async def _applicant(callback: CallbackQuery, prefix: str) -> User | None:
+    """The user a decision button is about - None (with the admin told why) for a non-admin or a lost user."""
     if callback.from_user.id not in settings.admin_ids:
         await callback.answer("Sizda ruxsat yo'q.", show_alert=True)
-        return
-    prefix = kb.CB_TEACHER_OK_PREFIX if approve else kb.CB_TEACHER_NO_PREFIX
-    user_id = int(callback.data.removeprefix(prefix))
+        return None
     async with get_session() as session:
-        user = await crud.get_user(session, user_id)
-        if user is None:
-            await callback.answer("Foydalanuvchi topilmadi.", show_alert=True)
-            return
-        already = user.role in (UserRole.teacher, UserRole.admin)
+        user = await crud.get_user(session, int(callback.data.removeprefix(prefix)))
+    if user is None:
+        await callback.answer("Foydalanuvchi topilmadi.", show_alert=True)
+    return user
+
+
+def _request_message(message: Message) -> dict:
+    """What is needed to mark the admin's copy of a request as decided, now or after the reason is typed."""
+    return {"chat_id": message.chat.id, "message_id": message.message_id, "request": message.html_text,
+            "media": bool(message.photo or message.document)}  # media: the request that carries an IELTS result
+
+
+async def _decide_teacher(bot, admin, user: User, approve: bool, request: dict, reason: str | None = None) -> bool:
+    """The decision applied, the admin's copy marked, the student told. False: they were a teacher already."""
+    async with get_session() as session:
+        fresh = await crud.get_user(session, user.id)
+        already = fresh.role in (UserRole.teacher, UserRole.admin)
         if approve and not already:
-            await crud.set_user_role(session, user_id, UserRole.teacher)
-    await callback.answer()
+            await crud.set_user_role(session, user.id, UserRole.teacher)
 
     status = "✅ Tasdiqlandi" if approve else "⛔ Rad etildi"
     if already:
         status = "ℹ️ Bu foydalanuvchi allaqachon o'qituvchi"
+    await redis().delete(_pending_key(user.id))  # answered: after a refusal they may apply again
+    decided = f"{request['request']}\n\n{status} ({_esc(admin.full_name)})"
+    if reason and not already:
+        decided += f"\nSabab: {_esc(reason)}"
+    where = {"chat_id": request["chat_id"], "message_id": request["message_id"], "reply_markup": None}
     try:
-        await callback.message.edit_text(
-            f"{callback.message.html_text}\n\n{status} ({_esc(callback.from_user.full_name)})", reply_markup=None
-        )
+        if request["media"]:
+            await bot.edit_message_caption(caption=decided, **where)
+        else:
+            await bot.edit_message_text(text=decided, **where)
     except Exception:
-        pass
+        logger.info("Could not mark the teacher request of %s as decided", user.id, exc_info=True)
     if not already:
-        await _notify(callback.bot, user, "group.teacher_approved" if approve else "group.teacher_rejected")
-    await crm_events.teacher_decided(user_id, approve, already, callback.from_user.full_name)
+        await _notify(bot, fresh, "group.teacher_approved" if approve else "group.teacher_rejected", reason=reason)
+    await crm_events.teacher_decided(user.id, approve, already, admin.full_name, reason)
+    return not already
 
 
 @router.callback_query(F.data.startswith(kb.CB_TEACHER_OK_PREFIX))
-async def approve_teacher(callback: CallbackQuery) -> None:
-    await _decide_teacher(callback, approve=True)
+async def approve_teacher(callback: CallbackQuery, state: FSMContext) -> None:
+    user = await _applicant(callback, kb.CB_TEACHER_OK_PREFIX)
+    if user is None:
+        return
+    await callback.answer()
+    if await state.get_state() == GroupStates.awaiting_reject_reason.state:
+        await state.clear()  # they were about to refuse one, and approved instead
+    await _decide_teacher(callback.bot, callback.from_user, user, True, _request_message(callback.message))
 
 
 @router.callback_query(F.data.startswith(kb.CB_TEACHER_NO_PREFIX))
-async def reject_teacher(callback: CallbackQuery) -> None:
-    await _decide_teacher(callback, approve=False)
+async def reject_teacher(callback: CallbackQuery, state: FSMContext) -> None:
+    """A refusal needs its reason (the owner, 2026-12-03): asked for first, nothing is decided until it is typed."""
+    user = await _applicant(callback, kb.CB_TEACHER_NO_PREFIX)
+    if user is None:
+        return
+    await callback.answer()
+    request = _request_message(callback.message)
+    if user.role in (UserRole.teacher, UserRole.admin):
+        await _decide_teacher(callback.bot, callback.from_user, user, False, request)
+        return
+    await state.set_state(GroupStates.awaiting_reject_reason)
+    await state.set_data({"user_id": user.id, **request})
+    await callback.message.answer(
+        f"⛔ <b>{_esc(user.full_name)}</b> so'rovini rad etish.\nSababini yozing — talabaga yuboriladi:",
+        reply_markup=kb.teacher_reject_cancel_kb(),
+    )
+
+
+@router.callback_query(F.data == kb.CB_TEACHER_NO_CANCEL)
+async def cancel_reject(callback: CallbackQuery, state: FSMContext) -> None:
+    await callback.answer()
+    await state.clear()
+    await show_screen(callback, "↩️ Bekor qilindi — so'rov kutib turibdi.", None)
+
+
+@router.message(GroupStates.awaiting_reject_reason, _not_navigation)
+async def receive_reject_reason(message: Message, state: FSMContext) -> None:
+    reason = (message.text or "").strip()
+    if not reason or len(reason) > REJECT_REASON_MAX:
+        await message.answer(
+            f"Sababni matn qilib yozing ({REJECT_REASON_MAX} belgigacha):", reply_markup=kb.teacher_reject_cancel_kb()
+        )
+        return
+    data = await state.get_data()
+    await state.clear()
+    async with get_session() as session:
+        user = await crud.get_user(session, data["user_id"])
+    if message.from_user.id not in settings.admin_ids or user is None:
+        return
+    done = await _decide_teacher(message.bot, message.from_user, user, False, data, reason)
+    await message.answer(
+        "✅ Rad etildi, sabab talabaga yuborildi." if done else "ℹ️ Bu foydalanuvchi allaqachon o'qituvchi."
+    )
 
 
 # --- One group --------------------------------------------------------------------------------------

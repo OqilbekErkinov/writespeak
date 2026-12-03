@@ -626,23 +626,24 @@ async def _teachers(text: str, key: str | None = None) -> None:
 
 
 @_safe
-async def teacher_request(tg) -> None:
+async def teacher_request(tg, evidence: str) -> None:
     await _teachers(
         f"🙋 <b>O'qituvchi bo'lish so'rovi</b> · ⏳ kutilmoqda\n👤 {_who(tg.id, tg.full_name, tg.username)}\n"
-        "Tasdiqlash tugmalari adminlarning shaxsiy chatida.",
+        f"{evidence}\nTasdiqlash tugmalari adminlarning shaxsiy chatida.",
         key=f"teacher:{tg.id}",
     )
 
 
 @_safe
-async def teacher_decided(user_id: int, approve: bool, already: bool, by_name: str) -> None:
+async def teacher_decided(user_id: int, approve: bool, already: bool, by_name: str, reason: str | None = None) -> None:
     async with get_session() as session:
         user = await crud.get_user(session, user_id)
     status = "ℹ️ allaqachon o'qituvchi edi" if already else ("✅ Tasdiqlandi" if approve else "⛔ Rad etildi")
     await crm.edit(
         f"teacher:{user_id}", "teachers",
         f"🙋 <b>O'qituvchi bo'lish so'rovi</b> · {status}\n👤 {_user(user, user_id)}\n"
-        f"Qaror: {_esc(by_name)} · {_now()}",
+        + (f"Sabab: {_esc(reason)}\n" if reason and not already else "")
+        + f"Qaror: {_esc(by_name)} · {_now()}",
     )
 
 

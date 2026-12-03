@@ -1663,6 +1663,19 @@ def week_start_tashkent_as_utc(weeks_ago: int = 0) -> datetime:
     return today - timedelta(days=weekday + 7 * weeks_ago)
 
 
+async def get_best_speaking(session: AsyncSession, user_id: int) -> SpeakingSubmission | None:
+    """The user's highest-band Speaking check (the newest of equals), test runs aside - what a teacher
+    request is judged by."""
+    result = await session.execute(
+        select(SpeakingSubmission)
+        .where(SpeakingSubmission.user_id == user_id, SpeakingSubmission.is_test.is_(False),
+               SpeakingSubmission.overall_band.is_not(None))
+        .order_by(SpeakingSubmission.overall_band.desc(), SpeakingSubmission.id.desc())
+        .limit(1)
+    )
+    return result.scalar_one_or_none()
+
+
 async def set_user_role(session: AsyncSession, user_id: int, role: UserRole) -> User | None:
     user = await session.get(User, user_id)
     if user is None:

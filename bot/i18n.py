@@ -1222,8 +1222,43 @@ _T: dict[str, dict[str, str]] = {
     },
     "group.btn_request": {"uz": "📨 So'rov yuborish", "ru": "📨 Отправить запрос"},
     "group.request_sent": {
-        "uz": "✅ So'rovingiz adminga yuborildi. Tasdiqlangach, sizga xabar keladi.",
-        "ru": "✅ Запрос отправлен администратору. После подтверждения вы получите сообщение.",
+        "uz": "✅ So'rovingiz yuborildi. Ko'rib chiqib, sizga xabar yozamiz.",
+        "ru": "✅ Запрос отправлен. Мы рассмотрим его и напишем вам.",
+    },
+    "group.reject_reason": {"uz": "📝 <b>Sabab:</b> {reason}", "ru": "📝 <b>Причина:</b> {reason}"},
+    "group.request_pending": {
+        "uz": "⏳ So'rovingiz ko'rib chiqilmoqda. Javobini shu yerda yozamiz.",
+        "ru": "⏳ Ваш запрос на рассмотрении. Ответ придёт сюда.",
+    },
+    "group.teacher_requirements": {
+        "uz": "🏫 <b>O'qituvchi bo'lish</b>\n\nSo'rov yuborish uchun quyidagilardan <b>bittasi</b> kerak:\n\n"
+        "📄 <b>IELTS natijangiz:</b> Speaking kamida <b>{speaking}</b> va Writing kamida <b>{writing}</b>\n\n"
+        "🎙 <b>Botdagi Speaking tekshiruvi:</b> kamida <b>{speaking}</b>\n\n"
+        "Qaysi biri bilan yuborasiz?",
+        "ru": "🏫 <b>Стать преподавателем</b>\n\nЧтобы отправить заявку, нужно <b>одно</b> из двух:\n\n"
+        "📄 <b>Ваш результат IELTS:</b> Speaking не ниже <b>{speaking}</b> и Writing не ниже <b>{writing}</b>\n\n"
+        "🎙 <b>Проверка Speaking в боте:</b> не ниже <b>{speaking}</b>\n\n"
+        "С чем отправите?",
+    },
+    "group.btn_send_cert": {"uz": "📄 IELTS natijamni yuboraman", "ru": "📄 Отправить результат IELTS"},
+    "group.btn_use_speaking": {"uz": "🎙 Botdagi Speaking natijam", "ru": "🎙 Мой Speaking в боте"},
+    "group.ask_cert": {
+        "uz": "📄 IELTS sertifikatingiz (yoki natija sahifasi)ning <b>bitta rasmini yoki PDF</b> faylini yuboring.\n\n"
+        "Unda ismingiz, sana va ballar aniq ko'rinsin: Speaking kamida {speaking}, Writing kamida {writing}.",
+        "ru": "📄 Отправьте <b>одно фото или PDF</b> вашего сертификата IELTS (или страницы с результатом).\n\n"
+        "Должны быть видны имя, дата и баллы: Speaking не ниже {speaking}, Writing не ниже {writing}.",
+    },
+    "group.cert_wrong": {"uz": "Rasm yoki PDF fayl yuboring.", "ru": "Отправьте фото или PDF-файл."},
+    "group.speaking_short": {
+        "uz": "🎙 So'rov uchun botdagi Speaking natijasi kamida <b>{speaking}</b> bo'lishi kerak.\n\n{have}\n\n"
+        "Menyudagi Speaking bo'limida tekshiruv qiling yoki IELTS natijangizni yuboring.",
+        "ru": "🎙 Для заявки нужен результат Speaking в боте не ниже <b>{speaking}</b>.\n\n{have}\n\n"
+        "Сделайте проверку в разделе Speaking или отправьте результат IELTS.",
+    },
+    "group.speaking_none": {"uz": "Sizda hali Speaking tekshiruvi yo'q.", "ru": "У вас пока нет проверок Speaking."},
+    "group.speaking_best": {
+        "uz": "Hozircha eng yaxshi natijangiz: <b>{band}</b>.",
+        "ru": "Ваш лучший результат пока: <b>{band}</b>.",
     },
     "group.teacher_approved": {
         "uz": "🎉 Siz <b>o'qituvchi</b> sifatida tasdiqlandingiz!\n\nEndi 🏫 Guruh → ➕ Guruh "
