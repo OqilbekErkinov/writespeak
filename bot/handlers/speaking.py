@@ -175,7 +175,10 @@ async def start_part(callback: CallbackQuery, state: FSMContext, part: str, lang
     await state.set_state(SpeakingStates.awaiting_question)
     # a ready question from Practice too (2026-11-16) - not with a kept talk: it has its own cue card
     markup = back_kb(lang, CB_SPEAKING_MENU) if kept_voice else send_question_kb(lang, CB_SPEAKING_MENU, part)
-    await show_screen(callback, free_check_note(quota, lang) + note + t("speaking.send_question", lang), markup)
+    text = t("speaking.send_question", lang)
+    if not kept_voice:
+        text += "\n\n" + t("speaking.send_question_help", lang)
+    await show_screen(callback, free_check_note(quota, lang) + note + text, markup)
     return True
 
 

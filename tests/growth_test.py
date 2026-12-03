@@ -751,16 +751,17 @@ async def e4_ready_question(w: World) -> None:
     out = await w.press(uid, CB_TASK2)
     labels = [b.text for c in out for row in (getattr(getattr(c, "reply_markup", None), "inline_keyboard", None) or [])
               for b in row]
-    check("E4 Writing Task 2 'send the question': '📝 Tayyor savol tanlash' (that task's list), then back",
-          buttons(out) == [f"{CB_OPEN_PREFIX}writing_task2", CB_WRITING_MENU] and labels[0] == "📝 Tayyor savol tanlash",
-          (buttons(out), labels))
+    check("E4 Writing Task 2 'send the question': '📝 Savolim yo'q…' (that task's list), then back, the help under it",
+          buttons(out) == [f"{CB_OPEN_PREFIX}writing_task2", CB_WRITING_MENU] and labels[0] == t("entry.btn_no_own_question", "uz")
+          and any(t("writing.send_prompt_help", "uz") in x for x in texts(out)),
+          (buttons(out), labels, texts(out)))
     out = await w.press(uid, f"{CB_OPEN_PREFIX}writing_task2")
     check("E4 ...pressed: the step left, Writing Task 2's question list in its place",
           await st.get_state() is None and any("Writing Task 2" in x for x in texts(out))
           and [c for c in out if type(c).__name__ == "EditMessageText"], texts(out))
     await w.send(uid, text=BTN_SPEAKING)
     out = await w.press(uid, CB_PART1)
-    check("E4 Speaking Part 1 'send the question': '📝 Tayyor savol tanlash', the recording button, back",
+    check("E4 Speaking Part 1 'send the question': '📝 Savolim yo'q…', the recording button, back",
           buttons(out) == [f"{CB_OPEN_PREFIX}speaking_part1", CB_NO_QUESTIONS, CB_SPEAKING_MENU], buttons(out))
     await st.clear()
 

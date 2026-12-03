@@ -35,7 +35,7 @@ def send_prompt_kb(lang: str, task_type: str, back_callback: str) -> InlineKeybo
     their own stalled here), or back."""
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [ready_question_button(lang, PracticeModule(f"writing_{task_type}"))],
+            [ready_question_button(lang, PracticeModule(f"writing_{task_type}"), "entry.btn_no_own_question")],
             [back_button(lang, back_callback)],
         ]
     )

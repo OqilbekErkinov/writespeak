@@ -36,8 +36,13 @@ trying to answer this question always gets "answers".
 - "other_question": the text was clearly written for a DIFFERENT question: its introduction states or paraphrases \
 another question or issue, and the body argues that other issue instead of what this question asks. Sharing the \
 topic area is not answering: e.g. the question asks for the problems and solutions of X, the essay argues whether \
-a law about Y is a positive development. Task 1: it describes a different chart, table, process or map (another \
-subject, other categories, years or places than the task shows).
+a law about Y is a positive development. Task 1: it clearly describes a visual on ANOTHER subject (e.g. how olive \
+oil is produced, for pie charts of electricity sources), or data this visual cannot be mistaken for (other places \
+and other categories).
+  A Task 1 text about the visual's own subject (its activity, place or items) is "answers" even when it misreads \
+what is measured (counts the visitors where the chart shows the weather there), explains reasons instead of \
+describing, adds claims the visual does not show, gives no figures or is very vague: that is a weak answer, which \
+the marking judges.
 - "unrelated": nothing to do with the question - another topic altogether, a story, a letter on another subject, \
 random or copied text, not an essay at all.
 
@@ -59,6 +64,9 @@ a misheard word, poor English, or one answer drifting from its question. A stude
 always gets "answers".
 - "other_question": the answers were clearly given to DIFFERENT questions - a Part 2 talk on another cue card \
 topic, or most Part 1/3 answers about other questions than the ones asked. Sharing the topic area is not answering.
+  Speech about the very thing a question names is "answers", also when it takes another point of it (asked whether \
+they still follow their childhood dream, the student only tells what the dream was), stops after a false start, or \
+belongs to another question of the same set.
 - "unrelated": the speech has nothing to do with the questions - talk on another subject altogether, a text read \
 aloud, a song, random speech.
 

@@ -60,11 +60,12 @@ KIND_LABELS = {
 QUESTIONS_PER_PAGE = 10
 
 
-def ready_question_button(lang: str, module: PracticeModule | None = None) -> InlineKeyboardButton:
+def ready_question_button(lang: str, module: PracticeModule | None = None,
+                          label: str = "entry.btn_practice") -> InlineKeyboardButton:
     """"📝 Tayyor savol tanlash": `module`'s question list in place of the step it is under, else the picker as a
     new message."""
     data = f"{CB_OPEN_PREFIX}{module.value}" if module is not None else CB_PRACTICE_NEW
-    return InlineKeyboardButton(text=t("entry.btn_practice", lang), callback_data=data)
+    return InlineKeyboardButton(text=t(label, lang), callback_data=data)
 
 
 def module_picker_kb(lang: str = "uz", stats: dict[PracticeModule, tuple[int, int]] | None = None) -> InlineKeyboardMarkup:

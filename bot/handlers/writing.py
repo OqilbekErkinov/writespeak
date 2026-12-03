@@ -175,7 +175,12 @@ async def start_task(callback: CallbackQuery, state: FSMContext, task_type: str,
     await state.set_state(WritingStates.awaiting_prompt)
     # a ready question from Practice instead (2026-11-16) - not when an answer is kept: it has its own question
     markup = back_kb(lang, CB_WRITING_MENU) if kept_answer else send_prompt_kb(lang, task_type, CB_WRITING_MENU)
-    await show_screen(callback, free_check_note(quota, lang) + note + t("writing.send_prompt", lang), markup)
+    text = t("writing.send_prompt", lang)
+    if not kept_answer:
+        text += "\n\n" + t("writing.send_prompt_help", lang)
+        if task_type == "task1":
+            text += "\n\n" + t("writing.send_prompt_chart", lang)
+    await show_screen(callback, free_check_note(quota, lang) + note + text, markup)
     return True
 
 

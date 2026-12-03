@@ -265,6 +265,18 @@ _T: dict[str, dict[str, str]] = {
         "uz": "✏️ Please, send the question/s in any format",
         "ru": "✏️ Please, send the question/s in any format",
     },
+    # Under the owner's line, in the student's own language (2026-12-03, the step log: students stopped on this
+    # screen, or sent the essay here) - not when an answer is already kept: it is asked for its question only
+    "writing.send_prompt_help": {
+        "uz": "📌 Avval <b>topshiriq savolini</b> yuboring (matn, rasm yoki fayl). Javobingizni undan keyin so'rayman."
+        "\n\nSavolingiz yo'qmi? Pastdagi tugma orqali tayyor savol tanlang 👇",
+        "ru": "📌 Сначала отправьте <b>вопрос задания</b> (текст, фото или файл). Ваш ответ я попрошу после этого."
+        "\n\nНет своего вопроса? Выберите готовый кнопкой ниже 👇",
+    },
+    "writing.send_prompt_chart": {
+        "uz": "📊 Task 1: savol va grafik bitta rasmda bo'lsa, shu rasmning o'zini yuboring.",
+        "ru": "📊 Task 1: если вопрос и график на одной картинке, отправьте эту картинку.",
+    },
     "writing.could_not_read": {
         "uz": "Afsuski, matnni o'qib bo'lmadi. Iltimos, yana urinib ko'ring yoki matn "
         "shaklida yuboring.",
@@ -571,6 +583,12 @@ _T: dict[str, dict[str, str]] = {
     "speaking.send_question": {
         "uz": "✏️ Please, send the question/s in any format",
         "ru": "✏️ Please, send the question/s in any format",
+    },
+    "speaking.send_question_help": {
+        "uz": "📌 Avval <b>savolning o'zini</b> yuboring (matn, rasm yoki ovoz). Javobingizni undan keyin ovozli xabar "
+        "qilib berasiz.\n\nSavolingiz yo'qmi? Pastdagi tugma orqali tayyor savol tanlang 👇",
+        "ru": "📌 Сначала отправьте <b>сам вопрос</b> (текст, фото или голос). Ответ вы запишете голосовым после этого."
+        "\n\nНет своего вопроса? Выберите готовый кнопкой ниже 👇",
     },
     # One question of a multi-question set (Part 1/3), asked one at a time
     # like a real examiner - see bot/handlers/speaking.py's _ask_current_question.
@@ -909,6 +927,9 @@ _T: dict[str, dict[str, str]] = {
     },
     # --- Growth: ways into a check (2026-11-16; bot/keyboards/entry_kb.py, bot/utils/nudges.py, fallback.py) ---
     "entry.btn_practice": {"uz": "📝 Tayyor savol tanlash", "ru": "📝 Выбрать готовый вопрос"},
+    # the same button under "send the question" (2026-12-03)
+    "entry.btn_no_own_question": {"uz": "📝 Savolim yo'q — tayyorini tanlash",
+                                  "ru": "📝 Нет вопроса — выбрать готовый"},
     # re-engagement reminders (bot/utils/nudges.py): not used the free check (24 h, 72 h after signup)...
     "nudge.free_first": {
         "uz": "🎁 <b>Bepul tekshiruvingiz sizni kutyapti!</b>\n\nBalansingizda <b>{balance} coin</b> bor — birinchi "
