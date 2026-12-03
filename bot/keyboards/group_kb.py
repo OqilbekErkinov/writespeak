@@ -108,6 +108,13 @@ def teacher_requirements_kb(lang: str) -> InlineKeyboardMarkup:
     ])
 
 
+def speaking_short_kb(lang: str) -> InlineKeyboardMarkup:
+    """Under "your Speaking result is not enough yet": straight to a Speaking check (the Part picker)."""
+    from bot.keyboards.entry_kb import CB_OPEN_SPEAKING  # here: entry_kb -> ... -> account_kb imports this module
+
+    return _kb([[_button(t("group.btn_do_speaking", lang), CB_OPEN_SPEAKING)], _back_row(lang, CB_REQUEST)])
+
+
 def teacher_reject_cancel_kb() -> InlineKeyboardMarkup:
     return _kb([[_button("↩️ Bekor qilish", CB_TEACHER_NO_CANCEL)]])
 

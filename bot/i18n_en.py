@@ -296,6 +296,7 @@ EN: dict[str, str] = {
     "group.ask_cert": "📄 Send <b>one photo or PDF</b> of your IELTS certificate (or result page).\n\nYour name, the date and the bands must be clear: Speaking at least {speaking}, Writing at least {writing}.",
     "group.cert_wrong": "Please send a photo or a PDF file.",
     "group.speaking_short": "🎙 A request needs a Speaking result of at least <b>{speaking}</b> in this bot.\n\n{have}\n\nDo a check in the Speaking section, or send your IELTS result.",
+    "group.btn_do_speaking": "🎙 Start a Speaking check",
     "group.speaking_none": "You have no Speaking check yet.",
     "group.speaking_best": "Your best result so far: <b>{band}</b>.",
     "group.teacher_approved": "🎉 You're approved as a <b>teacher</b>!\n\nNow you can create your group: 🏫 Group → ➕ Create a group.",

@@ -349,7 +349,7 @@ async def request_with_speaking(callback: CallbackQuery, state: FSMContext, lang
         await show_screen(
             callback,
             t("group.speaking_short", lang, speaking=TEACHER_SPEAKING_MIN, have=have),
-            kb.back_kb(lang, kb.CB_REQUEST),
+            kb.speaking_short_kb(lang),
         )
         return
     report = None

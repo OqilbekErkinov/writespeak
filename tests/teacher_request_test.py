@@ -124,6 +124,13 @@ async def flow() -> None:
     check("a best of 6.5 (the 8.0 is a test run) is turned back, with the best shown",
           not to_admin(out) and "6.5" in words(out) and not await redis().exists(f"teacher_req:{LOW}"), words(out))
 
+    out = await press(LOW, "gr:req_sp")
+    check("...under it a button to a Speaking check, and Back",
+          any(buttons(c) == ["entry:speaking", "gr:req"] for c in out), [buttons(c) for c in out])
+    out = await press(LOW, "entry:speaking")
+    check("...which opens the Speaking Part picker",
+          any(any(str(d).startswith("speaking:") for d in buttons(c)) for c in out), [buttons(c) for c in out])
+
     out = await press(HIGH, "gr:req_sp")
     admin = to_admin(out)
     check("7.0 in the bot: the request reaches the admin with the band and the decision buttons",

@@ -1255,6 +1255,7 @@ _T: dict[str, dict[str, str]] = {
         "ru": "🎙 Для заявки нужен результат Speaking в боте не ниже <b>{speaking}</b>.\n\n{have}\n\n"
         "Сделайте проверку в разделе Speaking или отправьте результат IELTS.",
     },
+    "group.btn_do_speaking": {"uz": "🎙 Speaking tekshiruvini boshlash", "ru": "🎙 Проверить Speaking"},
     "group.speaking_none": {"uz": "Sizda hali Speaking tekshiruvi yo'q.", "ru": "У вас пока нет проверок Speaking."},
     "group.speaking_best": {
         "uz": "Hozircha eng yaxshi natijangiz: <b>{band}</b>.",
