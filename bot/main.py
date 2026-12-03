@@ -119,9 +119,11 @@ async def main() -> None:
     from bot.middlewares.stale_callbacks import SkipStaleAnswers
 
     from bot.middlewares.premium_emoji import PremiumEmoji
+    from bot.middlewares.retry_unsent import RetryUnsent
 
     bot.session.middleware(SkipStaleAnswers())  # a button pressed during a deploy still does its job
     bot.session.middleware(PremiumEmoji())  # the admins' premium emoji in every message (bot/utils/premium_emoji.py)
+    bot.session.middleware(RetryUnsent())  # last, so closest to the network: a failed connection is tried again
     dp = build_dispatcher()
 
     from bot.utils import capacity, check_guard, crm, events, nudges, sponsor_alerts, surveys

@@ -52,6 +52,7 @@ FRICTION = {
     "answer_short": "javob juda qisqa",
     "answer_long": "javob juda uzun",
     "essay_as_question": "savol o'rniga insho yubordi",
+    "not_a_question": "savol o'rniga «tekshirib bering» deb yozdi",
     "audio_only": "Speaking'da matn yubordi (ovoz kerak edi)",
     "recording_short": "yozuv juda qisqa",
     "no_speech": "yozuvda ovoz topilmadi",

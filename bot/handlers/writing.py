@@ -72,6 +72,7 @@ from bot.utils import crm_events, events, nudges, runtime, stickers
 from bot.utils import progress as live
 from bot.utils.input_extraction import read_images, read_text_input
 from bot.utils.messages import show_screen, strip_buttons
+from bot.utils.question_guard import asks_to_check
 from bot.utils.mock_test_flow import record_mock_test_part
 from bot.utils.report_names import report_filename, with_ai_note
 from bot.utils.coins import writing_kind
@@ -415,6 +416,13 @@ async def _advance(message: Message, state: FSMContext, field: str, lang: str) -
     if field == "prompt":
         data = await state.get_data()
         own_question = data.get("mock_session_id") or data.get("assignment_part_id") or data.get("practice_question_id")
+        if not own_question and asks_to_check(data.get("prompt_text", "")):
+            # "please check my writing" is no question (2026-12-03): the question is asked for again
+            events.track(message.chat.id, events.FRICTION, why="not_a_question")
+            await state.update_data(prompt_text="", _editing="prompt")
+            await state.set_state(WritingStates.awaiting_prompt)
+            await message.answer(t("writing.not_a_question", lang), reply_markup=back_kb(lang, CB_WRITING_MENU))
+            return False
         if not own_question:
             # first: a question with the essay after it is split (before the kept-essay comparison below, which
             # would take the two together for the kept essay sent again)

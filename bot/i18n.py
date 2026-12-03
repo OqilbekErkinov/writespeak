@@ -405,6 +405,14 @@ _T: dict[str, dict[str, str]] = {
         "Bandzilla оценивает ответ именно по этому вопросу: без вопроса балл за Task будет неверным. Монеты пока не "
         "списаны.",
     },
+    "writing.not_a_question": {
+        "uz": "🙂 Bu topshiriq savoliga o'xshamadi. Men tekshirishim uchun avval <b>savolning o'zini</b> yuboring "
+        "(matn yoki rasm) — masalan: «Some people think … To what extent do you agree or disagree?»\n\nKeyin "
+        "javobingizni so'rayman. Hozircha coin olinmadi.",
+        "ru": "🙂 Это не похоже на вопрос задания. Чтобы я проверил работу, сначала отправьте <b>сам вопрос</b> "
+        "(текстом или фото) — например: «Some people think … To what extent do you agree or disagree?»\n\nПотом я "
+        "попрошу ваш ответ. Монеты пока не списаны.",
+    },
     "writing.btn_no_chart": {"uz": "➡️ Rasmsiz davom etish", "ru": "➡️ Продолжить без картинки"},
     "writing.chart_resend": {
         "uz": "📊 Grafik rasmidagi ma'lumotni o'qib bo'lmadi — rasm juda xira, kesilgan, grafik emas yoki fayli "

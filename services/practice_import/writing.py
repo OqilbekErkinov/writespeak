@@ -29,6 +29,7 @@ import logging
 import re
 from datetime import datetime, timezone
 
+import openai
 from PIL import Image
 from pydantic import BaseModel, Field
 
@@ -260,6 +261,13 @@ async def _read_post(http, post: tg.ChannelPost) -> tuple[PostQuestions, list[by
     return await parse_post(post, images), images
 
 
+def _out_of_credit(e: BaseException) -> bool:
+    """OpenAI refused for want of credit: nothing wrong with the post (2026-12-03: seven exam posts were given up
+    for good after three tries that all fell in one such outage)."""
+    return isinstance(e, openai.RateLimitError) and any(
+        code in f"{getattr(e, 'code', '')} {e}" for code in ("insufficient_quota", "credit_balance", "no credits"))
+
+
 async def import_new_posts(since: datetime | None = None, limit: int | None = None) -> dict[str, int]:
     """Reads the channel's new posts (and retries failed ones). Returns counts per status."""
     async with get_session() as session:
@@ -286,7 +294,7 @@ async def import_new_posts(since: datetime | None = None, limit: int | None = No
                 results = await asyncio.gather(*(_read_post(http, p) for p in readable), return_exceptions=True)
                 read = dict(zip((p.id for p in readable), results))
                 for post in batch:
-                    status, note = "skipped", "no Writing content"
+                    status, note, counted = "skipped", "no Writing content", True
                     if post.id in read:
                         result = read[post.id]
                         try:
@@ -298,8 +306,9 @@ async def import_new_posts(since: datetime | None = None, limit: int | None = No
                         except Exception as e:
                             logger.exception("cdireport post %s failed", post.id)
                             status, note = "failed", f"{type(e).__name__}: {e}"[:500]
+                            counted = not _out_of_credit(e)
                     async with get_session() as session:
-                        await crud.mark_import_post(session, CHANNEL, post.id, status, note)
+                        await crud.mark_import_post(session, CHANNEL, post.id, status, note, count=counted)
                     counts[status] = counts.get(status, 0) + 1
                     logger.info("cdireport/%s: %s - %s", post.id, status, note)
 

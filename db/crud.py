@@ -1205,8 +1205,10 @@ async def get_import_posts(session: AsyncSession, channel: str) -> dict[int, Pra
 
 
 async def mark_import_post(
-    session: AsyncSession, channel: str, post_id: int, status: str, note: str | None = None
+    session: AsyncSession, channel: str, post_id: int, status: str, note: str | None = None, count: bool = True
 ) -> None:
+    """`count` False: not one of the post's attempts - the failure was no fault of the post (OpenAI out of
+    credit), so it stays to be read again however long that lasts."""
     row = (
         await session.execute(
             select(PracticeImportPost).where(
