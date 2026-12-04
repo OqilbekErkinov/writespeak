@@ -34,7 +34,7 @@ from aiogram.types import CallbackQuery, Document, InlineKeyboardMarkup, Message
 
 from bot.config import settings
 from bot.i18n import t
-from bot.keyboards.main_menu_kb import MENU_BUTTON_TEXTS, main_menu_kb
+from bot.keyboards.main_menu_kb import MENU_BUTTON_TEXTS
 from bot.keyboards.account_kb import gift_packs_kb
 from bot.keyboards.entry_kb import approval_start_kb
 from bot.keyboards.payment_kb import (
@@ -57,9 +57,10 @@ from bot.keyboards.payment_kb import (
     rejected_kb,
 )
 from bot.states.payment_states import PaymentStates
-from bot.utils import crm, crm_events, events, panel_access, stickers, surveys
+from bot.utils import crm, crm_events, events, panel_access, surveys
 from bot.utils.coins import CENTER_PACKS, COIN_PACKS, pack_price
 from bot.utils.gifts import gift_link
+from bot.utils.menu import main_menu
 from bot.utils.quota import format_som
 from db import crud
 from db.database import get_session
@@ -179,7 +180,7 @@ async def resend_receipt(callback: CallbackQuery, state: FSMContext, lang: str) 
         old = await session.get(PaymentRequest, request_id) if request_id is not None else None
         user = await crud.get_user(session, callback.from_user.id)
     if old is None or old.user_id != callback.from_user.id or old.status != PaymentStatus.rejected:
-        await callback.message.answer(t("nav.stale", lang), reply_markup=main_menu_kb(lang))
+        await callback.message.answer(t("nav.stale", lang), reply_markup=await main_menu(callback.from_user.id, lang))
         return
     if old.kind == PaymentKind.subscription:  # no longer sold: the coin packs instead
         await callback.message.answer(
@@ -225,7 +226,7 @@ async def cancel_payment(callback: CallbackQuery, state: FSMContext, lang: str) 
         await callback.message.edit_reply_markup(reply_markup=None)
     except TelegramBadRequest:
         pass
-    await callback.message.answer(t("pay.cancelled", lang), reply_markup=main_menu_kb(lang))
+    await callback.message.answer(t("pay.cancelled", lang), reply_markup=await main_menu(callback.from_user.id, lang))
     await surveys.ask_now(callback.message, lang, "cancel")  # "what got in the way?" - one tap (bot/utils/surveys.py)
 
 
@@ -563,8 +564,6 @@ async def notify_decision(bot, decision: crud.PaymentDecision) -> None:
         await bot.send_message(request.user_id, text, reply_markup=markup)
     except Exception as e:  # noqa: BLE001 - blocked the bot, ...
         logger.info("Payment decision message to %s not sent: %r", request.user_id, e)
-    if request.status == PaymentStatus.approved:
-        await stickers.send(bot, request.user_id, "rahmat")  # thanks (Love), Brand Guidelines p. 26
     if referrer is not None:
         try:
             await bot.send_message(

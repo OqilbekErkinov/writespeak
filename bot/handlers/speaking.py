@@ -642,7 +642,6 @@ async def _failed(message: Message, state: FSMContext, lang: str, card: Message,
         await _edit_or_send(card, t("check.failed", lang) + note, guard.retry_kb(lang, hold.id))
     else:
         await _edit_or_send(card, t("check.failed_lost", lang) + note)
-    await stickers.send(message.bot, message.chat.id, "oops")
 
 
 async def _failed_early(message: Message, state: FSMContext, lang: str, card: Message | None,

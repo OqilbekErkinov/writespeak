@@ -15,11 +15,11 @@ from bot.config import settings
 from bot.i18n import LANGS, t
 from bot.keyboards.entry_kb import onboarding_kb
 from bot.keyboards.lang_kb import CB_LANG_CHANGE_PREFIX, CB_LANG_ONBOARD_PREFIX
-from bot.keyboards.main_menu_kb import main_menu_kb
-from bot.utils import events, gifts, stickers
+from bot.utils import events, gifts
 from bot.utils.coins import TYPICAL_CHECK
 from bot.utils.crm import redis
 from bot.utils.group_invite import joined_notice
+from bot.utils.menu import main_menu
 from bot.utils.sample_report import build_sample_report_pdf
 from db import crud
 from db.database import get_session
@@ -40,7 +40,7 @@ async def _save_language(user_id: int, lang: str) -> None:
 async def onboard_set_language(callback: CallbackQuery) -> None:
     """The first language pick: the welcome, the sample report, the welcome coins, a friend's gift and a group
     joined through a link. Since 2026-11-15 a double tap on a flag runs it once, the gift is claimed first,
-    and a step that fails (the sample PDF, a sticker) no longer loses the steps after it - the user exists
+    and a step that fails (the sample PDF) no longer loses the steps after it - the user exists
     by now, so /start would never show them again."""
     await callback.answer()
     lang = callback.data.removeprefix(CB_LANG_ONBOARD_PREFIX)
@@ -60,18 +60,17 @@ async def onboard_set_language(callback: CallbackQuery) -> None:
         pass
 
     await callback.message.answer(
-        t("start.welcome", lang, name=callback.from_user.full_name), reply_markup=main_menu_kb(lang)
+        t("start.welcome", lang, name=callback.from_user.full_name),
+        reply_markup=await main_menu(callback.from_user.id, lang)
     )
     # Came through a friend's gift link (bot/handlers/start.py kept the code): claimed first.
     gift_code = await gifts.pop_onboarding_code(user_id)
     if gift_code:
         await _step("gift", gifts.claim(callback.message, callback.bot, gift_code, lang))
-    await _step("hello sticker", stickers.send(callback.bot, user_id, "salom"))  # the brand's first hello (p. 49)
     await _step("sample report", _send_sample(callback, lang))
-    # The welcome coins, then - on its own, with the Tip sticker - to spend
-    # them on real IELTS tasks, not on a try-out sentence.
+    # The welcome coins, then - as its own message - to spend them on real
+    # IELTS tasks, not on a try-out sentence.
     await callback.message.answer(t("start.welcome_coins", lang, coins=settings.welcome_coins, price=TYPICAL_CHECK))
-    await _step("tip sticker", stickers.send(callback.bot, user_id, "maslahat"))
     # The last step ends with a way in (2026-11-16: it had no button, and new students stalled here) - each
     # opens as a new message, so this tip stays in the chat.
     await callback.message.answer(t("start.real_task", lang), reply_markup=onboarding_kb(lang))
@@ -116,4 +115,4 @@ async def change_language(callback: CallbackQuery) -> None:
         return
     await _save_language(callback.from_user.id, lang)
     await callback.message.edit_reply_markup(reply_markup=None)
-    await callback.message.answer(t("lang.saved", lang), reply_markup=main_menu_kb(lang))
+    await callback.message.answer(t("lang.saved", lang), reply_markup=await main_menu(callback.from_user.id, lang))

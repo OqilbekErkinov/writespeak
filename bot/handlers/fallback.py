@@ -42,7 +42,6 @@ from bot.keyboards.entry_kb import (
     smart_speaking_kb,
     smart_writing_kb,
 )
-from bot.keyboards.main_menu_kb import main_menu_kb
 from bot.keyboards.speaking_part_kb import speaking_part_kb
 from bot.keyboards.writing_task_kb import writing_task_kb
 from bot.states.speaking_states import SpeakingStates
@@ -50,6 +49,7 @@ from bot.states.writing_states import WritingStates
 from bot.utils.crm import redis
 from bot.utils.flow import GRADING, leave_flow
 from bot.utils.input_extraction import AUDIO_EXTENSIONS, DOCX_MIME, IMAGE_EXTENSIONS
+from bot.utils.menu import main_menu
 from services.ai.essay_marking import count_words
 
 logger = logging.getLogger(__name__)
@@ -152,7 +152,7 @@ async def anything_else(message: Message, state: FSMContext, lang: str) -> None:
     elif current is not None:
         await message.answer(t("flow.use_buttons", lang))
     elif not await _smart_entry(message, lang):
-        await message.answer(t("flow.menu_hint", lang), reply_markup=main_menu_kb(lang))
+        await message.answer(t("flow.menu_hint", lang), reply_markup=await main_menu(message.from_user.id, lang))
 
 
 # --- the smart entry ----------------------------------------------------------------------------------------

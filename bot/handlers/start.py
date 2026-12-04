@@ -39,10 +39,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from bot.config import settings
 from bot.i18n import DEFAULT_LANG, LANGS, t
 from bot.keyboards.lang_kb import CB_LANG_ONBOARD_PREFIX, lang_picker_kb
-from bot.keyboards.main_menu_kb import main_menu_kb
 from bot.middlewares.access_control import DENIED_TEXT
 from bot.utils import crm_events, events, gifts, panel_access, signup_source
 from bot.utils.flow import leave_flow
+from bot.utils.menu import main_menu
 from bot.utils.group_invite import (
     is_center_payload,
     is_invite_payload,
@@ -73,7 +73,7 @@ async def cmd_start(message: Message, command: CommandObject, state: FSMContext,
     if tg.id in settings.admin_ids:
         # AccessControlMiddleware already upserted the admin row.
         await message.answer(
-            t("start.admin_welcome", lang, name=tg.full_name), reply_markup=main_menu_kb(lang)
+            t("start.admin_welcome", lang, name=tg.full_name), reply_markup=await main_menu(tg.id, lang)
         )
         if gift_code:
             await gifts.claim(message, message.bot, gift_code, lang)
@@ -132,7 +132,7 @@ async def cmd_start(message: Message, command: CommandObject, state: FSMContext,
         )
         return
 
-    await message.answer(t("start.welcome", lang, name=tg.full_name), reply_markup=main_menu_kb(lang))
+    await message.answer(t("start.welcome", lang, name=tg.full_name), reply_markup=await main_menu(tg.id, lang))
     if gift_code:
         await gifts.claim(message, message.bot, gift_code, lang)
     if join is not None:

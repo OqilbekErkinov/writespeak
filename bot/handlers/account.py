@@ -54,6 +54,7 @@ from bot.keyboards.account_kb import (
 from bot.keyboards.main_menu_kb import BTN_ACCOUNT_EN, BTN_ACCOUNT_RU, BTN_ACCOUNT_UZ, BTN_MY_WORKS
 from bot.utils import events, nudges
 from bot.utils.gifts import gift_link
+from bot.utils.menu import menu_kind
 from bot.utils.messages import remove_message, show_screen
 from bot.utils.quota import price_list
 from db import crud
@@ -108,7 +109,7 @@ async def _home_text(tg, lang: str) -> str:
 
 
 async def _hub_kb(user_id: int, lang: str):
-    return account_kb(lang, user_id, await nudges.reminders_on(user_id))
+    return account_kb(lang, user_id, await nudges.reminders_on(user_id), await menu_kind(user_id))
 
 
 @router.message(F.text.in_({BTN_ACCOUNT_UZ, BTN_ACCOUNT_RU, BTN_ACCOUNT_EN, BTN_MY_WORKS}))
@@ -172,7 +173,7 @@ async def reminders_toggle(callback: CallbackQuery, lang: str) -> None:
         return
     await callback.answer(t("nudge.on_toast" if on else "nudge.off_toast", lang))
     try:
-        await callback.message.edit_reply_markup(reply_markup=account_kb(lang, user_id, on))
+        await callback.message.edit_reply_markup(reply_markup=account_kb(lang, user_id, on, await menu_kind(user_id)))
     except TelegramBadRequest:
         pass
 

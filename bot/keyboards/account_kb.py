@@ -8,12 +8,15 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from bot.config import settings
 from bot.i18n import t
+from bot.keyboards.group_kb import CB_HOME as CB_GROUP_HOME
 from bot.keyboards.group_kb import CB_REQUEST
 from bot.keyboards.lang_kb import CB_LANG_CHANGE_PREFIX
+from bot.keyboards.main_menu_kb import MENU_PLAIN, MENU_TEACHER, group_label, vocab_label
 from bot.keyboards.my_works_kb import CB_DOWNLOAD_PREFIX
 from bot.keyboards.nav_kb import CB_BACK_MAIN
 from bot.keyboards.payment_kb import CB_GIFT_BUY_PREFIX, pack_button
 from bot.keyboards.support_kb import CB_SUPPORT_WRITE
+from bot.keyboards.vocab_kb import CB_VOCAB_MENU
 from bot.utils.coins import CENTER_PACKS, COIN_PACKS
 
 CB_HOME = "acc:home"
@@ -48,12 +51,20 @@ def invite_button(user_id: int, lang: str) -> InlineKeyboardButton:
     return InlineKeyboardButton(text=t("acc.btn_invite", lang), url=url)
 
 
-def account_kb(lang: str, user_id: int, reminders_on: bool = True) -> InlineKeyboardMarkup:
+def account_kb(lang: str, user_id: int, reminders_on: bool = True,
+               menu: str = MENU_PLAIN) -> InlineKeyboardMarkup:
+    """`menu`: the user's main menu (bot/utils/menu.py) - the section it has no button for is here."""
     reminders = t("nudge.btn_off" if reminders_on else "nudge.btn_on", lang)
+    moved = []
+    if menu == MENU_PLAIN:
+        moved = [[_b(group_label(lang), CB_GROUP_HOME)]]
+    elif menu == MENU_TEACHER:
+        moved = [[_b(vocab_label(lang), CB_VOCAB_MENU)]]
     return InlineKeyboardMarkup(inline_keyboard=[
         [_b(t("acc.btn_topup", lang), CB_TOPUP), _b(t("acc.btn_gift", lang), CB_GIFT)],
         [_b(t("acc.btn_history", lang), f"{CB_HISTORY_PREFIX}0"), _b(t("acc.btn_stats", lang), CB_STATS)],
         [invite_button(user_id, lang)],
+        *moved,
         [_b(t("acc.btn_lang", lang), CB_LANG), _b(t("acc.btn_support", lang), CB_SUPPORT_WRITE)],
         [_b(reminders, CB_NUDGES_TOGGLE)],
         [_b(t("acc.btn_back_main", lang), CB_BACK_MAIN)],

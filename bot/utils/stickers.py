@@ -1,6 +1,7 @@
-"""Bandzilla's mascot stickers in the chat (Brand Guidelines p. 49: a sticker
-gives the feeling - Chomp when mistakes are found, Cool for Band 7+ - but
-not on every message).
+"""Bandzilla's mascot sticker after a result (Brand Guidelines p. 49: a sticker
+gives the feeling - Chomp when mistakes are found, Cool for Band 7+). Only
+there: the hello, tip, thanks and oops stickers were taken out (the owner,
+2026-12-04).
 
 The static WEBP stickers are in branding/bandzilla/stickers/. Each is
 uploaded once per bot and then sent by the file id Telegram gave it (kept in

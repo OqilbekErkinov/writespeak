@@ -202,6 +202,13 @@ async def backup_topic_and_panel() -> None:
     settings.backup_passphrase = ""
 
 
+def open_buttons(call) -> bool:
+    from bot.keyboards.entry_kb import CB_OPEN_SPEAKING, CB_OPEN_WRITING
+
+    kb = call.reply_markup
+    return bool(kb) and [b.callback_data for row in kb.inline_keyboard for b in row] == [CB_OPEN_WRITING, CB_OPEN_SPEAKING]
+
+
 async def launch_message() -> None:
     from aiogram import Bot
     from aiogram.exceptions import TelegramForbiddenError
@@ -250,6 +257,7 @@ async def launch_message() -> None:
     check("one who waited, at the off switch: the opening message with the gift, and told by it",
           len(waited) == 1 and "yana ishlayapti" in waited[0].text and gift in waited[0].text
           and await redis().sismember(launch.TOLD, WAITER), [c.text for c in waited])
+    check("...with '✍️ Writing' / '🎙 Speaking' under it", waited and open_buttons(waited[0]), [c.reply_markup for c in waited])
     new_s.calls.clear()
 
     await redis().sadd(checks_back.TOLD_KEY, TOLD_BACK)  # already got "checks are back" from the panel's switch
@@ -279,6 +287,7 @@ async def launch_message() -> None:
     check("after the launch run, the off switch says quota.back again",
           await redis().exists(launch.DONE) and len(later) == 1 and "sovg'a" not in later[0].text
           and "qayta ochildi" in later[0].text, [c.text for c in later])
+    check("...quota.back too has '✍️ Writing' / '🎙 Speaking'", later and open_buttons(later[0]), [c.reply_markup for c in later])
     check("denied users and those the panel already told: skipped", DENIED not in to_new and DENIED not in to_old
           and TOLD_BACK not in to_new and TOLD_BACK not in to_old)
     check("unreachable by both: counted, not marked told", stats["missed"] >= 1

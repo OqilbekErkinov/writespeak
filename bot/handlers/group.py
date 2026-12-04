@@ -32,13 +32,14 @@ from aiogram.types import BufferedInputFile, CallbackQuery, Message
 from bot.config import settings
 from bot.i18n import t
 from bot.keyboards import group_kb as kb
-from bot.keyboards.main_menu_kb import BTN_GROUP_EN, BTN_GROUP_RU, BTN_GROUP_UZ, MENU_BUTTON_TEXTS
+from bot.keyboards.main_menu_kb import BTN_GROUP_EN, BTN_GROUP_RU, BTN_GROUP_UZ, MENU_BUTTON_TEXTS, MENU_FULL
 from bot.keyboards.payment_kb import buy_coins_kb
 from bot.states.group_states import GroupStates
 from bot.utils import crm_events
 from bot.utils.crm import redis
 from bot.utils.cabinet_auth import cabinet_login_url
 from bot.utils.group_invite import center_invite_link, invite_link
+from bot.utils.menu import main_menu, menu_kind
 from bot.utils.messages import show_screen
 from bot.utils.report_names import with_ai_note
 from db import crud
@@ -91,9 +92,10 @@ def _can_open_group(user: User | None, user_id: int) -> bool:
     )
 
 
-async def _notify(bot, user: User | None, key: str, reason: str | None = None, **kwargs) -> bool:
+async def _notify(bot, user: User | None, key: str, reason: str | None = None, new_menu: bool = False,
+                  **kwargs) -> bool:
     """Messages another user in their own language; a blocked bot is not an error here. `reason`: an admin's
-    own words, added under the message."""
+    own words, added under the message. `new_menu`: what happened changes their main menu, sent with it."""
     if user is None:
         return False
     try:
@@ -101,7 +103,8 @@ async def _notify(bot, user: User | None, key: str, reason: str | None = None, *
         text = t(key, lang, **kwargs)
         if reason:
             text += "\n\n" + t("group.reject_reason", lang, reason=_esc(reason))
-        await bot.send_message(user.id, text, disable_web_page_preview=True)
+        markup = await main_menu(user.id, lang) if new_menu else None
+        await bot.send_message(user.id, text, reply_markup=markup, disable_web_page_preview=True)
         return True
     except Exception:
         logger.info("Could not notify user %s (%s)", user.id, key)
@@ -410,7 +413,8 @@ async def _decide_teacher(bot, admin, user: User, approve: bool, request: dict, 
     except Exception:
         logger.info("Could not mark the teacher request of %s as decided", user.id, exc_info=True)
     if not already:
-        await _notify(bot, fresh, "group.teacher_approved" if approve else "group.teacher_rejected", reason=reason)
+        await _notify(bot, fresh, "group.teacher_approved" if approve else "group.teacher_rejected", reason=reason,
+                      new_menu=approve)
     await crm_events.teacher_decided(user.id, approve, already, admin.full_name, reason)
     return not already
 
@@ -1087,7 +1091,7 @@ async def do_kick(callback: CallbackQuery, lang: str) -> None:
         removed = await crud.leave_group(session, group.id, student_id)
         student = await crud.get_user(session, student_id)
     if removed:
-        await _notify(callback.bot, student, "group.kicked_notify", group=_esc(group.name))
+        await _notify(callback.bot, student, "group.kicked_notify", new_menu=True, group=_esc(group.name))
         await crm_events.group_left(group.name, student_id, by=callback.from_user)
     await show_screen(
         callback, t("group.kick_done", lang, name=_esc(student.full_name if student else None)),
@@ -1150,6 +1154,9 @@ async def do_leave(callback: CallbackQuery, lang: str) -> None:
         await crm_events.group_left(group.name, callback.from_user.id)
     text, markup = await _home(callback.from_user.id, lang)
     await show_screen(callback, t("group.left", lang) + "\n\n" + text, markup)
+    if left and await menu_kind(callback.from_user.id) != MENU_FULL:  # their last group: the shorter menu
+        await callback.message.answer(t("menu.shown", lang),
+                                      reply_markup=await main_menu(callback.from_user.id, lang))
 
 
 @router.callback_query(F.data.startswith(kb.CB_LEAVE_PREFIX))

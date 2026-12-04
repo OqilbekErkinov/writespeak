@@ -6,7 +6,7 @@ While a check is graded its "analysing…" message becomes a small live card, ed
     🦖 Bandzilla tekshiryapti…
     🟩🟩🟩🟩🟩🟨⬜⬜⬜⬜  47%
     ✅ Javobingiz o'qildi
-    ⏳ Xatolarni ovlayapman 🦷
+    ⏳ Xatolar aniqlanmoqda
     ▫️ Ballar · ▫️ Namuna javob · ▫️ PDF hisobot
     💡 an IELTS tip, a new one every few ticks
     🧠 a one-tap vocabulary question, with its own score
@@ -64,8 +64,8 @@ def _st(key, purposes, end, doing_uz, done_uz, doing_ru, done_ru, doing_en, done
                  {"uz": done_uz, "ru": done_ru, "en": done_en})
 
 
-_MISTAKES = ("Xatolarni ovlayapman 🦷", "Xatolar topildi", "Охочусь за ошибками 🦷", "Ошибки найдены",
-             "Hunting for mistakes 🦷", "Mistakes found")
+_MISTAKES = ("Xatolar aniqlanmoqda", "Xatolar topildi", "Ищу ошибки", "Ошибки найдены",
+             "Finding mistakes", "Mistakes found")
 _VERIFY = ("Har bir xatoni qayta tekshiryapman", "Xatolar tekshirildi", "Перепроверяю каждую ошибку",
            "Ошибки проверены", "Double-checking every mistake", "Mistakes checked")
 _SCORE = ("Band ballarini hisoblayapman", "Ballar tayyor", "Считаю баллы", "Баллы готовы",
@@ -100,14 +100,14 @@ STAGES = {
     ],
 }
 
-# what the dino is doing, by stage key: reading, hunting mistakes, double-checking, scoring, writing, the report
-STAGE_ICON = {"read": "👀", "listen": "🎧", "mistakes": "🦷", "verify": "🔎", "score": "📊", "sample": "✍️",
+# what the dino is doing, by stage key: reading, finding mistakes, double-checking, scoring, writing, the report
+STAGE_ICON = {"read": "👀", "listen": "🎧", "mistakes": "🔍", "verify": "🔎", "score": "📊", "sample": "✍️",
               "pdf": "📄"}
 
 TITLE = {"uz": "Bandzilla tekshiryapti", "ru": "Bandzilla проверяет", "en": "Bandzilla is checking"}
 USUALLY = {
-    "writing": {"uz": "odatda 2–4 daqiqa", "ru": "обычно 2–4 минуты", "en": "usually 2–4 minutes"},
-    "writing_task1": {"uz": "odatda 3–6 daqiqa", "ru": "обычно 3–6 минут", "en": "usually 3–6 minutes"},
+    "writing": {"uz": "odatda 3–7 daqiqa", "ru": "обычно 3–7 минут", "en": "usually 3–7 minutes"},
+    "writing_task1": {"uz": "odatda 3–7 daqiqa", "ru": "обычно 3–7 минут", "en": "usually 3–7 minutes"},
     "speaking": {"uz": "odatda 2–5 daqiqa", "ru": "обычно 2–5 минут", "en": "usually 2–5 minutes"},
 }
 TIP_HEAD = {"uz": "Bilasizmi?", "ru": "Знаете ли вы?", "en": "Did you know?"}

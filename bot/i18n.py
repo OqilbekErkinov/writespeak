@@ -41,9 +41,11 @@ _T: dict[str, dict[str, str]] = {
         "кнопками Подтвердить/Отклонить).",
     },
     "start.welcome": {
-        "uz": "Salom, {name}! Men Bandzilla 🦖 — IELTS Writing va Speaking'dagi xatolaringizni yeyman.\n"
+        "uz": "Hello, {name}! Bandzilla 🦖 Writing va Speaking javoblaringizni IELTS mezonlari bo'yicha tekshiradi: "
+              "har bir mezonga ball, xatolar izohi va namuna javob.\n"
               "Nimani tekshiramiz? Quyidagi menyudan tanlang 👇",
-        "ru": "Привет, {name}! Я Bandzilla 🦖 — съедаю ошибки в вашем IELTS Writing и Speaking.\n"
+        "ru": "Hello, {name}! Bandzilla 🦖 проверяет ваши ответы по Writing и Speaking по критериям IELTS: "
+              "балл за каждый критерий, разбор ошибок и образец ответа.\n"
               "Что проверим? Выберите в меню ниже 👇",
     },
     "start.sample_caption": {
@@ -89,19 +91,18 @@ _T: dict[str, dict[str, str]] = {
         "uz": "🛠 <b>Bandzilla yangilanmoqda</b>\n\nHozir hisobotlarni yanada aniq va foydali qilish ustida "
         "ishlayapmiz, shuning uchun tekshiruvlar qisqa vaqtga to'xtatildi. Tez orada hammasi yana ishga "
         "tushadi.\n\n✅ Coinlaringiz joyida — hech narsa yechilmaydi va yo'qolmaydi.\n🔔 Tekshiruvlar qayta "
-        "ochilishi bilan sizga shu yerda xabar beramiz.\n\nBu orada <b>📝 Practice</b> bo'limidan savol "
-        "tanlab, javobingizni tayyorlab qo'ying — qaytishimiz bilan tekshirasiz.\n\nSabringiz uchun rahmat! 🦖",
+        "ochilishi bilan sizga shu yerda xabar beramiz.\n\nBu orada "
+        "javobingizni tayyorlab qo'ying — qaytishimiz bilan tekshirasiz.\n\nSabringiz uchun rahmat! 🦖",
         "ru": "🛠 <b>Bandzilla обновляется</b>\n\nМы делаем отчёты ещё точнее и полезнее, поэтому проверки "
         "ненадолго приостановлены. Совсем скоро всё снова заработает.\n\n✅ Ваши coin на месте — ничего не "
         "списывается и не пропадает.\n🔔 Как только проверки откроются, мы сразу напишем вам здесь.\n\n"
-        "А пока выберите вопрос в разделе <b>📝 Practice</b> и подготовьте ответ — проверите его, как "
-        "только мы вернёмся.\n\nСпасибо за терпение! 🦖",
+        "А пока подготовьте ответ — проверите его, как только мы вернёмся.\n\nСпасибо за терпение! 🦖",
     },
     "quota.back": {
         "uz": "🎉 <b>Bandzilla yana ishlayapti!</b>\n\nTekshiruvlar qayta ochildi — Writing yoki Speaking "
-        "javobingizni yuboring, hisobot 2–4 daqiqada keladi.\n\nKutganingiz uchun rahmat! 🦖",
+        "javobingizni yuboring, hisobot 3–7 daqiqada keladi.\n\nKutganingiz uchun rahmat! 🦖",
         "ru": "🎉 <b>Bandzilla снова работает!</b>\n\nПроверки снова открыты — отправьте ответ по Writing или "
-        "Speaking, отчёт придёт через 2–4 минуты.\n\nСпасибо, что дождались! 🦖",
+        "Speaking, отчёт придёт через 3–7 минут.\n\nСпасибо, что дождались! 🦖",
     },
     # --- A check's reliability (bot/utils/check_guard.py, input_extraction.py, sponsor_alerts.py; 2026-11-16) ---
     # the report saved but Telegram would not take it: the card says so, its button sends the saved report again
@@ -444,13 +445,13 @@ _T: dict[str, dict[str, str]] = {
         "ru": "⚠️ Картинка графика не отправлена — ваши цифры не проверялись, и Task Achievement за них не снижался.",
     },
     "writing.grading_in_progress": {
-        "uz": "🦷 Tahlil qilyapman… tishlarim o'tkir! Bu 2–4 daqiqa oladi.",
-        "ru": "🦷 Разбираю… зубы острые! Это займёт 2–4 минуты.",
+        "uz": "🔎 Javobingiz tahlil qilinmoqda. Odatda 3–7 daqiqa davom etadi.",
+        "ru": "🔎 Ваш ответ анализируется. Обычно это занимает 3–7 минут.",
     },
     "writing.grading_failed": {
-        "uz": "Voy, nimadir xato ketdi — tekshiruv tugamadi, coin yechilmadi. Birozdan so'ng qayta "
+        "uz": "Texnik nosozlik yuz berdi. Tekshiruv yakunlanmadi, coin yechilmadi. Birozdan so'ng qayta "
         "urinib ko'ring.",
-        "ru": "Ой, что-то пошло не так — проверка не завершилась, coin не списаны. Попробуйте ещё раз чуть позже.",
+        "ru": "Произошёл технический сбой. Проверка не завершилась, coin не списаны. Попробуйте ещё раз чуть позже.",
     },
     # --- A running check (bot/utils/check_guard.py, 2026-11-15): one at a time, coins held, "try again" ---
     "check.busy": {
@@ -532,15 +533,17 @@ _T: dict[str, dict[str, str]] = {
                   "ru": "Эта кнопка устарела — продолжите через меню."},
     "help.text": {
         "uz": "🦖 <b>Bandzilla — yordam</b>\n\n✍️ <b>Writing</b> va 🎙 <b>Speaking</b> — savolni, keyin javobingizni "
-        "yuboring (matn, rasm, fayl yoki ovoz). 2–5 daqiqada band ballari, har bir xatoning izohi va siz uchun "
-        "yozilgan namuna javob bilan PDF hisobot keladi.\n📝 <b>Practice</b> — tayyor IELTS savollari.\n🟡 "
+        "yuboring (matn, rasm, fayl yoki ovoz). 3–7 daqiqada band ballari, har bir xatoning izohi va siz uchun "
+        "yozilgan namuna javob bilan PDF hisobot keladi.\n📝 Savolingiz yo'qmi? Writing yoki Speaking'da "
+        "bo'limni tanlang — tayyor IELTS savollari o'sha yerda.\n🟡 "
         "Tekshiruvlar coin bilan to'lanadi (1 coin = {coin_price} so'm); tekshiruv yakunlanmasa, coin "
         "qaytariladi.\n\n<b>Buyruqlar:</b>\n/menu — asosiy menyu\n/cancel — joriy amalni bekor qilish\n/help — "
         "shu yordam\n\nSavol yoki muammo bo'lsa — «👤 Hisobim» → «💬 Admin bilan aloqa» (yoki /support) orqali "
         "yozing.",
         "ru": "🦖 <b>Bandzilla — помощь</b>\n\n✍️ <b>Writing</b> и 🎙 <b>Speaking</b> — отправьте вопрос, затем "
-        "ответ (текст, фото, файл или голос). Через 2–5 минут придёт PDF-отчёт: баллы, разбор каждой ошибки и "
-        "образец ответа для вас.\n📝 <b>Practice</b> — готовые вопросы IELTS.\n🟡 Проверки оплачиваются coin "
+        "ответ (текст, фото, файл или голос). Через 3–7 минут придёт PDF-отчёт: баллы, разбор каждой ошибки и "
+        "образец ответа для вас.\n📝 Нет вопроса? Выберите раздел в Writing или Speaking — "
+        "готовые вопросы IELTS там же.\n🟡 Проверки оплачиваются coin "
         "(1 coin = {coin_price} сум); если проверка не завершится, coin вернутся.\n\n<b>Команды:</b>\n/menu — "
         "главное меню\n/cancel — отменить текущее действие\n/help — эта справка\n\nВопросы и проблемы — через "
         "«👤 Профиль» → «💬 Связь с админом» (или /support).",
@@ -552,12 +555,12 @@ _T: dict[str, dict[str, str]] = {
         "ru": "Проверка снова не завершилась. Попробуйте через несколько минут — ваш ответ сохранён.",
     },
     "writing.done_caption": {
-        "uz": "Gotcha! {mistakes} ta xato topdim 🦖\nNatijangiz: <b>Band {band}</b>",
-        "ru": "Gotcha! Нашёл ошибок: {mistakes} 🦖\nВаш результат: <b>Band {band}</b>",
+        "uz": "Gotcha! Natijangiz: <b>Band {band}</b>.\nHisobotda {mistakes} ta xato izohlangan 🦖",
+        "ru": "Gotcha! Ваш результат: <b>Band {band}</b>.\nОшибок с разбором в отчёте: {mistakes} 🦖",
     },
     "writing.done_caption_clean": {
-        "uz": "Xato topmadim — zo'r ish! 🦖\nNatijangiz: <b>Band {band}</b>",
-        "ru": "Ошибок не нашёл — отличная работа! 🦖\nВаш результат: <b>Band {band}</b>",
+        "uz": "Natijangiz: <b>Band {band}</b>.\nHisobotda xato qayd etilmadi 🦖",
+        "ru": "Ваш результат: <b>Band {band}</b>.\nОшибок в отчёте не отмечено 🦖",
     },
     "writing.resubmitted": {
         "uz": "♻️ Bu — #{number} inshodagi aynan o'sha matn, shuning uchun saqlangan hisobotingizni qayta "
@@ -631,8 +634,8 @@ _T: dict[str, dict[str, str]] = {
         "ru": "— <b>{part}</b> —",
     },
     "speaking.grading_in_progress": {
-        "uz": "🎧 Yozuvingizni tinglab, tahlil qilyapman… tishlarim o'tkir 🦷 Bu 2–5 daqiqa oladi.",
-        "ru": "🎧 Слушаю запись и разбираю… зубы острые 🦷 Это займёт 2–5 минут.",
+        "uz": "🎧 Yozuvingiz tahlil qilinmoqda. Odatda 2–5 daqiqa davom etadi.",
+        "ru": "🎧 Ваша запись анализируется. Обычно это занимает 2–5 минут.",
     },
     "speaking.resubmitted": {
         "uz": "♻️ Bu — {number}-sessiyadagi aynan o'sha yozuv, shuning uchun saqlangan hisobotingizni "
@@ -933,18 +936,18 @@ _T: dict[str, dict[str, str]] = {
     # re-engagement reminders (bot/utils/nudges.py): not used the free check (24 h, 72 h after signup)...
     "nudge.free_first": {
         "uz": "🎁 <b>Bepul tekshiruvingiz sizni kutyapti!</b>\n\nBalansingizda <b>{balance} coin</b> bor — birinchi "
-              "tekshiruv shu hisobdan, bepul. Writing yoki Speaking javobingizni yuboring: 2–4 daqiqada band, har bir "
+              "tekshiruv shu hisobdan, bepul. Writing yoki Speaking javobingizni yuboring: 3–7 daqiqada band, har bir "
               "xatoning izohi va model javob tayyor bo'ladi 👇",
         "ru": "🎁 <b>Ваша бесплатная проверка ждёт!</b>\n\nНа балансе <b>{balance} coin</b> — первая проверка за их "
-              "счёт, бесплатно. Отправьте ответ по Writing или Speaking: через 2–4 минуты — балл, разбор каждой "
+              "счёт, бесплатно. Отправьте ответ по Writing или Speaking: через 3–7 минут — балл, разбор каждой "
               "ошибки и модельный ответ 👇",
     },
     "nudge.free_second": {
         "uz": "⏳ <b>Sovg'a coinlaringiz hali joyida</b> — {balance} coin, birinchi tekshiruv bepul.\n\nSavolingiz "
-              "yo'qmi? «📝 Tayyor savol tanlash»da imtihonda tushgan savollar bor: bittasiga javob bering — "
-              "xatolaringizni topib, ballni qanday ko'tarishni ko'rsataman 🦖",
+              "yo'qmi? Bo'limni tanlang — «📝 Savolim yo'q» tugmasida imtihonda tushgan savollar bor: bittasiga "
+              "javob bering — xatolaringizni topib, ballni qanday ko'tarishni ko'rsataman 🦖",
         "ru": "⏳ <b>Подарочные coin всё ещё ждут</b> — {balance} coin, первая проверка бесплатно.\n\nНет вопроса? "
-              "В «📝 Выбрать готовый вопрос» — реальные вопросы с экзаменов: ответьте на один, и я найду ошибки и "
+              "Выберите раздел — под кнопкой «📝 Нет вопроса» реальные вопросы с экзаменов: ответьте на один, и я найду ошибки и "
               "покажу, как поднять балл 🦖",
     },
     # ...and the last check 7 / 14 days ago ({weakest}: nudge.weakest and a blank line, or nothing)
@@ -1078,21 +1081,22 @@ _T: dict[str, dict[str, str]] = {
     },
     "acc.btn_invite": {"uz": "🎁 Do'stni taklif qilish", "ru": "🎁 Пригласить друга"},
     "acc.invite_text": {
-        "uz": "IELTS'ga tayyorlanyapsizmi? Bandzilla 🦖 Writing va Speaking'ingizni 2–4 daqiqada tekshiradi: band, "
+        "uz": "IELTS'ga tayyorlanyapsizmi? Bandzilla 🦖 Writing va Speaking'ingizni 3–7 daqiqada tekshiradi: band, "
               "har bir xato izohi va model javob. Birinchi tekshiruv bepul!",
-        "ru": "Готовитесь к IELTS? Bandzilla 🦖 проверит ваш Writing и Speaking за 2–4 минуты: балл, разбор каждой "
+        "ru": "Готовитесь к IELTS? Bandzilla 🦖 проверит ваш Writing и Speaking за 3–7 минут: балл, разбор каждой "
               "ошибки и модельный ответ. Первая проверка бесплатно!",
     },
     "start.real_task": {
         "uz": "⚠️ <b>Muhim maslahat</b>\n\nSovg'a coinlarni shunchaki sinab ko'rish uchun tasodifiy matn yoki bir-ikki "
               "gapga sarflab qo'ymang — Bandzilla ularni ham tekshiradi va coin yechiladi.\n\n✅ Haqiqiy IELTS "
               "savolini oling: Writing Task 1, Task 2 yoki Speaking.\n✅ Javobni imtihondagidek to'liq yozing yoki "
-              "gapiring.\n✅ Savol yo'qmi? <b>📝 Practice</b> bo'limida tayyor savollar bor.\n\nShunda hisobot "
-              "haqiqiy xatolaringizni topadi va ballingizni o'stiradi 🦖",
+              "gapiring.\n✅ Savol yo'qmi? Bo'limni tanlaganingizda <b>📝 Savolim yo'q</b> "
+              "tugmasi chiqadi.\n\nShunda hisobot "
+              "haqiqiy xatolaringizni va ballni oshirish yo'lini ko'rsatadi 🦖",
         "ru": "⚠️ <b>Важный совет</b>\n\nНе тратьте подарочные coin на проверку «просто посмотреть» — случайный "
               "текст или пару фраз: Bandzilla проверит и их, и coin спишутся.\n\n✅ Возьмите настоящее задание "
               "IELTS: Writing Task 1, Task 2 или Speaking.\n✅ Ответьте полностью, как на экзамене.\n✅ Нет "
-              "задания? Готовые вопросы есть в разделе <b>📝 Practice</b>.\n\nТогда отчёт найдёт ваши настоящие "
+              "задания? После выбора раздела появится кнопка <b>📝 Нет вопроса</b>.\n\nТогда отчёт найдёт ваши настоящие "
               "ошибки и поможет поднять балл 🦖",
     },
     # --- Hisobim hub (bot/handlers/account.py, bot/keyboards/account_kb.py) ---
@@ -1978,11 +1982,12 @@ _T: dict[str, dict[str, str]] = {
     # nothing for one whose balance no longer covers a check.
     "launch.open": {
         "uz": "🎉 <b>Bandzilla yana ishlayapti!</b>{gift}\n\nTekshiruvlar hamma uchun ochildi. Writing yoki "
-              "Speaking javobingizni yuboring — 2–4 daqiqada PDF hisobot keladi: 4 mezon bo'yicha ball, har bir "
-              "xato izohi va model javob.\n\nSavol kerakmi? <b>📝 Practice</b> bo'limida tayyor savollar bor. 🦖",
+              "Speaking javobingizni yuboring — 3–7 daqiqada PDF hisobot keladi: 4 mezon bo'yicha ball, har bir "
+              "xato izohi va model javob.\n\nSavol kerakmi? Bo'limni tanlaganingizda <b>📝 Savolim yo'q</b> tugmasi "
+              "chiqadi. 🦖",
         "ru": "🎉 <b>Bandzilla снова работает!</b>{gift}\n\nПроверки открыты для всех. Отправьте ответ по Writing "
-              "или Speaking — через 2–4 минуты придёт PDF-отчёт: балл по 4 критериям, разбор каждой ошибки и "
-              "образец ответа.\n\nНужен вопрос? Готовые задания — в разделе <b>📝 Practice</b>. 🦖",
+              "или Speaking — через 3–7 минут придёт PDF-отчёт: балл по 4 критериям, разбор каждой ошибки и "
+              "образец ответа.\n\nНужен вопрос? После выбора раздела появится кнопка <b>📝 Нет вопроса</b>. 🦖",
     },
     "launch.moved": {
         "uz": "🚀 <b>WriteSpeak endi Bandzillada!</b>{gift}\n\nBiz yangi botga ko'chdik: @{bot}. Hisobingiz va "

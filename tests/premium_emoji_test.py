@@ -176,9 +176,9 @@ async def middleware() -> None:
     sent = bot.session.prepare_value(s.calls[-1].reply_markup, bot=bot, files={})
     check("...and the icon goes to Telegram", '"icon_custom_emoji_id": "111"' in sent or
           '"icon_custom_emoji_id":"111"' in sent, sent[:200])
-    from bot.keyboards.main_menu_kb import main_menu_kb
+    from bot.keyboards.main_menu_kb import MENU_FULL, main_menu_kb
 
-    await bot.send_message(5, "Menyu", reply_markup=main_menu_kb("uz"))
+    await bot.send_message(5, "Menyu", reply_markup=main_menu_kb("uz", MENU_FULL))
     menu = s.calls[-1].reply_markup
     first = menu.keyboard[0][0]
     check("the main menu: ✍️ becomes the Writing button's premium icon, the other buttons as they were, its options kept",

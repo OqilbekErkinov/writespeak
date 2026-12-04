@@ -20,6 +20,7 @@ from aiogram import Bot
 from aiogram.exceptions import TelegramRetryAfter
 
 from bot.i18n import t
+from bot.keyboards.entry_kb import approval_start_kb
 from bot.utils import runtime
 from bot.utils.crm import redis
 from db import crud
@@ -69,12 +70,13 @@ async def notify_back(bot: Bot) -> int:
             lang = user.language if user else None
             first = launching and not await redis().sismember(launch.TOLD, user_id)
             text = launch.open_text(lang, user.coin_balance if user else 0) if first else t("quota.back", lang)
+            kb = approval_start_kb(lang or "uz")  # "✍️ Writing" / "🎙 Speaking" under either message
             try:
                 try:
-                    await bot.send_message(user_id, text)
+                    await bot.send_message(user_id, text, reply_markup=kb)
                 except TelegramRetryAfter as e:  # flood control: wait as Telegram says, then once more
                     await asyncio.sleep(e.retry_after)
-                    await bot.send_message(user_id, text)
+                    await bot.send_message(user_id, text, reply_markup=kb)
                 sent += 1
                 try:
                     await redis().sadd(TOLD_KEY, user_id)

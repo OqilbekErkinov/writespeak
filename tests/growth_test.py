@@ -279,7 +279,7 @@ async def e1_nudges(w: World) -> None:
     from bot.config import settings
     from bot.keyboards.account_kb import CB_NUDGES_OFF, CB_NUDGES_TOGGLE, CB_TOPUP_STUDENT
     from bot.keyboards.main_menu_kb import BTN_ACCOUNT_UZ
-    from bot.keyboards.practice_kb import CB_MENU, CB_OPEN_PREFIX
+    from bot.keyboards.practice_kb import CB_OPEN_PREFIX
     from bot.keyboards.speaking_part_kb import CB_PART1
     from bot.keyboards.writing_task_kb import CB_TASK2
     from bot.utils import activity, nudges, runtime
@@ -355,9 +355,9 @@ async def e1_nudges(w: World) -> None:
           sorted(set(to) & {u[n] for n in names}))
     check("E1 ...counted: 6 sent, 1 blocked, 1 failed", counts == {"sent": 6, "blocked": 1, "failed": 1}, counts)
     free1 = to.get(u["free1"])
-    check("E1 free 24 h: 'your free check is waiting', the coins, Task 2 / Part 1 / ready question / 🔕",
+    check("E1 free 24 h: 'your free check is waiting', the coins, Task 2 / Part 1 and nothing else",
           free1 is not None and "Bepul tekshiruvingiz sizni kutyapti" in free1.text and "8 coin" in free1.text
-          and buttons(free1) == [CB_TASK2, CB_PART1, CB_MENU, CB_NUDGES_OFF], buttons(free1))
+          and buttons(free1) == [CB_TASK2, CB_PART1], buttons(free1))
     check("E1 free 72 h: its own text", u["free2"] in to and "Sovg'a coinlaringiz hali joyida" in to[u["free2"]].text)
     lapsed1 = to.get(u["lapsed1"])
     check("E1 lapsed 7 d: days since, the weakest criterion over the last checks (LR (6.0+5.0)/2) with its tip, no top-up",
@@ -429,7 +429,7 @@ async def e1_nudges(w: World) -> None:
     await nudges.send_round(w.bot, now=now)
     check("E1 ...after the gap: sent", [c.chat_id for c in sends(w.session.calls[start:])] == [q])
 
-    # off under a reminder, back on in Hisobim
+    # off under a reminder sent before 2026-12-04 (the button is gone since), back on in Hisobim
     ux = BASE + 61
     await make_user(ux, 8, created_at=now - 27 * H)
     out = await w.press(ux, CB_NUDGES_OFF)
@@ -769,10 +769,10 @@ async def e4_ready_question(w: World) -> None:
     await make_user(new, 8)
     out = await w.press(new, f"{CB_LANG_ONBOARD_PREFIX}uz")
     last = [c for c in sends(out) if c.text == t("start.real_task", "uz")]
-    check("E4 the last onboarding message: Writing / Speaking / ready question",
-          last and buttons(last) == [CB_OPEN_WRITING, CB_OPEN_SPEAKING, CB_PRACTICE_NEW], buttons(last))
+    check("E4 the last onboarding message: Writing / Speaking only",
+          last and buttons(last) == [CB_OPEN_WRITING, CB_OPEN_SPEAKING], buttons(last))
     out = await w.press(new, CB_PRACTICE_NEW)
-    check("E4 ...'📝 Tayyor savol tanlash': the Practice picker as a new message (the tip stays)",
+    check("E4 '📝 Tayyor savol tanlash' under a tip sent before: still the Practice picker, as a new message",
           any(c.text == t("practice.choose_module", "uz") for c in sends(out))
           and not [c for c in out if type(c).__name__ in ("EditMessageText", "DeleteMessage")], texts(out))
 
@@ -922,6 +922,79 @@ async def e5_referral(w: World) -> None:
           and query.get("url") == [link] and query.get("text") == [t("acc.invite_text", "uz")], invite)
 
 
+# --- E7 the main menu by who they are (2026-12-04) -----------------------------------------------------------------
+
+
+def menu_rows(call) -> list[list[str]]:
+    kb = getattr(call, "reply_markup", None)
+    return [[b.text for b in row] for row in getattr(kb, "keyboard", None) or []]
+
+
+async def e7_menu(w: World) -> None:
+    from bot.keyboards import group_kb
+    from bot.keyboards.main_menu_kb import BTN_ACCOUNT_UZ, MENU_FULL
+    from bot.keyboards.vocab_kb import CB_VOCAB_MENU
+    from bot.utils.menu import menu_kind
+    from db import crud
+    from db.database import get_session
+    from db.models import UserRole
+
+    plain, teacher, pupil, second = BASE + 700, BASE + 701, BASE + 702, BASE + 703
+    await make_user(plain, 8)
+    await make_user(teacher, 8, role=UserRole.teacher)
+    await make_user(pupil, 8)
+    await make_user(second, 8)
+    async with get_session() as s:
+        group = await crud.create_group(s, teacher, "Menu group")
+        await crud.join_group(s, group.id, pupil)
+        await crud.join_group(s, group.id, second)
+
+    short = [["✍️ Writing", "🎙 Speaking"]]
+    full = short + [["📝 Practice", "📚 Lug'atim"], ["🏫 Guruh", "👤 Hisobim"]]
+
+    async def menu_of(uid):
+        out = await w.send(uid, text="/menu")
+        return menu_rows(sends(out)[-1])
+
+    async def hub_of(uid):
+        out = await w.send(uid, text=BTN_ACCOUNT_UZ)
+        return buttons(sends(out)[-1])
+
+    got = await menu_of(plain)
+    check("E7 neither a teacher nor in a group: Writing, Speaking / Lug'atim, Hisobim",
+          got == short + [["📚 Lug'atim", "👤 Hisobim"]], got)
+    hub = await hub_of(plain)
+    check("E7 ...Hisobim has '🏫 Guruh', not the vocabulary", group_kb.CB_HOME in hub and CB_VOCAB_MENU not in hub, hub)
+    out = await w.press(plain, group_kb.CB_HOME)
+    check("E7 ...pressed: the group screen", any("hech qanday guruhda emassiz" in x for x in texts(out)), texts(out))
+
+    got = await menu_of(teacher)
+    check("E7 a teacher: Writing, Speaking / Guruh, Hisobim", got == short + [["🏫 Guruh", "👤 Hisobim"]], got)
+    hub = await hub_of(teacher)
+    check("E7 ...Hisobim has '📚 Lug'atim', not the group", CB_VOCAB_MENU in hub and group_kb.CB_HOME not in hub, hub)
+    out = await w.press(teacher, CB_VOCAB_MENU)
+    check("E7 ...pressed: the vocabulary", any("Lug'atim" in x for x in texts(out)), texts(out))
+
+    got = await menu_of(pupil)
+    check("E7 a student in a teacher's group: all six, as before", got == full, got)
+    hub = await hub_of(pupil)
+    check("E7 ...Hisobim has neither", CB_VOCAB_MENU not in hub and group_kb.CB_HOME not in hub, hub)
+
+    out = await w.press(pupil, f"{group_kb.CB_LEAVE_DO_PREFIX}{group.id}")
+    new = [c for c in sends(out) if c.chat_id == pupil and menu_rows(c)]
+    check("E7 left their last group: the shorter menu comes at once",
+          new and menu_rows(new[-1]) == short + [["📚 Lug'atim", "👤 Hisobim"]], [menu_rows(c) for c in new])
+    out = await w.press(teacher, f"{group_kb.CB_KICK_DO_PREFIX}{group.id}:{second}")
+    told = [c for c in sends(out) if c.chat_id == second]
+    check("E7 removed by the teacher: the message about it brings the shorter menu",
+          told and menu_rows(told[-1]) == short + [["📚 Lug'atim", "👤 Hisobim"]], [menu_rows(c) for c in told])
+    async with get_session() as s:
+        await crud.join_group(s, group.id, teacher)  # (refused: their own group)
+        other = await crud.create_group(s, plain, "Another")
+        await crud.join_group(s, other.id, teacher)
+    check("E7 a teacher who is also somebody's student: all six", await menu_kind(teacher) == MENU_FULL)
+
+
 async def main() -> int:
     from bot.utils.crm import redis
 
@@ -935,6 +1008,7 @@ async def main() -> int:
     await e4_ready_question(w)
     await e5_referral(w)
     await e6_essay_as_question(w)
+    await e7_menu(w)
     await w.bot.session.close()
     print(f"\n({time.monotonic() - started:.0f} s)")
     print(f"{len(fails)} failed" if fails else "all passed")

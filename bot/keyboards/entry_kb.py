@@ -5,17 +5,18 @@ coins left are fewer than a check costs.
 
 Under a message that should stay in the chat (the onboarding tip, the payment approval) "✍️ Writing" /
 "🎙 Speaking" open their picker as a new message (CB_OPEN_WRITING / CB_OPEN_SPEAKING, handled in
-bot/handlers/fallback.py); under a reminder the existing Task 2 / Part 1 / Practice callbacks are used, which
-turn the reminder itself into the step.
+bot/handlers/fallback.py); under a reminder the existing Task 2 / Part 1 callbacks are used, which turn the
+reminder itself into the step. A ready question is offered only under "send the question" (the user,
+2026-12-04); reminders are switched off in Hisobim.
 """
 from __future__ import annotations
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from bot.i18n import t
-from bot.keyboards.account_kb import CB_NUDGES_OFF, CB_TOPUP_STUDENT
+from bot.keyboards.account_kb import CB_TOPUP_STUDENT
 from bot.keyboards.main_menu_kb import BTN_SPEAKING, BTN_WRITING
-from bot.keyboards.practice_kb import CB_MENU, MODULE_LABELS, ready_question_button
+from bot.keyboards.practice_kb import MODULE_LABELS
 from bot.keyboards.speaking_part_kb import CB_PART1
 from bot.keyboards.writing_task_kb import CB_TASK2
 from db.models import PracticeModule
@@ -37,13 +38,13 @@ def start_row(lang: str) -> list[InlineKeyboardButton]:
 
 
 def onboarding_kb(lang: str) -> InlineKeyboardMarkup:
-    """Under the last onboarding message (bot/handlers/language.py), which had no button: start a check, or take
-    a ready question."""
-    return InlineKeyboardMarkup(inline_keyboard=[start_row(lang), [ready_question_button(lang)]])
+    """Under the last onboarding message (bot/handlers/language.py), which had no button: start a check."""
+    return InlineKeyboardMarkup(inline_keyboard=[start_row(lang)])
 
 
 def approval_start_kb(lang: str) -> InlineKeyboardMarkup:
-    """Under "coins added" when no check is waiting for them (bot/handlers/payments.py approval_keyboard)."""
+    """Under "coins added" when no check is waiting for them (bot/handlers/payments.py approval_keyboard), and
+    under "checks are open again" (bot/utils/checks_back.py)."""
     return InlineKeyboardMarkup(inline_keyboard=[start_row(lang)])
 
 
@@ -59,13 +60,11 @@ def with_topup(kb: InlineKeyboardMarkup | None, lang: str) -> InlineKeyboardMark
 
 def nudge_kb(lang: str, topup: bool = False) -> InlineKeyboardMarkup:
     """Under a reminder: a check started right away (Writing Task 2, Speaking Part 1 - the reminder becomes the
-    step), a ready question, the top-up when the coins are short, and the way to switch reminders off."""
+    step) and the top-up when the coins are short."""
     rows = [[topup_button(lang)]] if topup else []
     rows += [
         [_b(MODULE_LABELS[PracticeModule.writing_task2], CB_TASK2),
          _b(MODULE_LABELS[PracticeModule.speaking_part1], CB_PART1)],
-        [_b(t("entry.btn_practice", lang), CB_MENU)],
-        [_b(t("nudge.btn_off", lang), CB_NUDGES_OFF)],
     ]
     return InlineKeyboardMarkup(inline_keyboard=rows)
 

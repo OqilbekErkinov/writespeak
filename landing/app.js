@@ -19,7 +19,7 @@
 
     "hero.cap": "IELTS Writing и Speaking · Telegram-бот",
     "hero.title": "Увидьте свои ошибки.<br><span class=\"t-lime\">Поднимите свой балл.</span>",
-    "hero.lead": "Отправьте эссе или голосовой ответ. За 2–4 минуты Bandzilla найдёт каждую ошибку, исправит её и объяснит, почему это ошибка. Балл — по 4 критериям, которыми пользуются экзаменаторы IELTS.",
+    "hero.lead": "Отправьте эссе или голосовой ответ. За 3–7 минут Bandzilla найдёт каждую ошибку, исправит её и объяснит, почему это ошибка. Балл — по 4 критериям, которыми пользуются экзаменаторы IELTS.",
     "hero.cta": "Проверить бесплатно",
     "hero.cta2": "Посмотреть пример отчёта",
     "hero.note": "@bandzilla_bot · откроется в Telegram",
@@ -29,9 +29,9 @@
     "hero.sample": "Пример диалога",
 
     "chat.status": "бот",
-    "chat.wait": "🦷 Разбираю… зубы острые! Это займёт 2–4 минуты.",
+    "chat.wait": "🔎 Ваш ответ анализируется. Обычно это занимает 3–7 минут.",
     "chat.pdf": "PDF-отчёт · 6 страниц",
-    "chat.caption": "<b>Gotcha! Нашёл ошибок: 8 🦖</b><br>Ваш результат: <b>Band 6.5</b>",
+    "chat.caption": "<b>Gotcha!</b> Ваш результат: <b>Band 6.5</b>.<br>Ошибок с разбором в отчёте: 8 🦖",
     "chat.again": "🔁 Проверить ещё",
     "chat.share": "📤 Поделиться",
     "chat.input": "Сообщение",
@@ -44,21 +44,21 @@
     "pain.2d": "Говорите перед зеркалом. Но кто оценит беглость, произношение и грамматику?",
     "pain.3t": "Балл есть, причины нет",
     "pain.3d": "Цифра «6.0» не говорит, что исправлять. Пока не знаете, какие предложения и слова снижают балл, он стоит на месте.",
-    "pain.bridge": "<b>Не нужно ждать преподавателя.</b> Bandzilla проверит ваш ответ за 2–4 минуты — днём и ночью, прямо в Telegram.",
+    "pain.bridge": "<b>Не нужно ждать преподавателя.</b> Bandzilla проверит ваш ответ за 3–7 минут — днём и ночью, прямо в Telegram.",
     "pain.cta": "Попробовать сейчас",
 
     "rep.cap": "Пример отчёта",
     "rep.title": "Не просто балл — разбор <mark class=\"hl\">каждой ошибки</mark>",
     "rep.sub": "После каждой проверки приходит цветной PDF-отчёт. Ниже — его фрагмент: нажмите на выделенные слова и прочитайте комментарий 👇",
     "tone.good": "Сильная фраза",
-    "tone.pen": "Gotcha: ошибка",
+    "tone.pen": "Ошибка",
     "rep.notelang": "Отчёт — на английском, как и сам экзамен.",
     "rep.vocab": "Слова по этой теме",
     "rep.inside": "Что в отчёте",
     "rep.i1": "<b>Общий Band и 4 критерия</b> — балл по каждому и объяснение, почему именно такой",
     "rep.i2": "<b>Пометки прямо в вашем тексте</b> — ошибки и сильные фразы видны с первого взгляда",
     "rep.i3": "<b>Каждая ошибка — с исправлением</b> — почему это ошибка и как правильно",
-    "rep.i4": "<b>3 главных приоритета</b> — сначала ошибки, которые съедают больше всего баллов",
+    "rep.i4": "<b>3 главных приоритета</b> — сначала ошибки, которые сильнее всего снижают балл",
     "rep.i5": "<b>Модельный ответ, написанный для вас</b> — на ваш вопрос, в стиле авторов с высоким баллом, на уровне Band 8 или 9",
     "rep.i6": "<b>10–12 слов и выражений уровня Band 7+</b> — по теме, со значением и примером",
     "rep.i7": "<b>Прогресс и чек-лист</b> — сравнение с прошлыми результатами и напоминания на следующий раз",
@@ -105,7 +105,7 @@
     "how.2t": "Отправьте вопрос и ответ",
     "how.2d": "Выберите Writing или Speaking. Отправьте вопрос и ответ так, как удобно: текстом, фото, файлом или голосом.",
     "how.3t": "Получите отчёт",
-    "how.3d": "Через 2–4 минуты придёт PDF с баллом, разбором каждой ошибки, модельным ответом и новыми словами. Результатом можно поделиться с друзьями.",
+    "how.3d": "Через 3–7 минут придёт PDF с баллом, разбором каждой ошибки, модельным ответом и новыми словами. Результатом можно поделиться с друзьями.",
     "how.formats": "Отправляйте в любом формате:",
     "fmt.text": "Текст",
     "fmt.photo": "Фото",
@@ -185,7 +185,7 @@
     "faq.2q": "Можно отправить эссе, написанное от руки?",
     "faq.2a": "Да. Сфотографируйте и отправьте — если страниц несколько, альбомом. Bandzilla распознает текст и покажет его перед проверкой: если какое-то слово прочитано неверно, просто исправьте.",
     "faq.3q": "Сколько ждать результат?",
-    "faq.3a": "Обычно 2–4 минуты. Bandzilla сообщает, что идёт разбор, и сразу присылает PDF-отчёт, когда он готов.",
+    "faq.3a": "Обычно 3–7 минут. Bandzilla сообщает, что идёт разбор, и сразу присылает PDF-отчёт, когда он готов.",
     "faq.4q": "Как сдавать Speaking?",
     "faq.4a": "Выберите Part, отправьте вопросы (или возьмите готовые из Practice) и отвечайте на каждый голосовым сообщением. Видеосообщения и аудиофайлы тоже принимаются.",
     "faq.5q": "Сколько coin стоит одна проверка?",
@@ -220,7 +220,7 @@
 
     "hero.cap": "IELTS Writing and Speaking · Telegram bot",
     "hero.title": "See your mistakes.<br><span class=\"t-lime\">Raise your band.</span>",
-    "hero.lead": "Send your essay or a voice answer. In 2–4 minutes Bandzilla finds every mistake, fixes it and explains why it’s wrong. Your band is scored on the 4 criteria IELTS examiners use.",
+    "hero.lead": "Send your essay or a voice answer. In 3–7 minutes Bandzilla finds every mistake, fixes it and explains why it’s wrong. Your band is scored on the 4 criteria IELTS examiners use.",
     "hero.cta": "Try it free",
     "hero.cta2": "See a sample report",
     "hero.note": "@bandzilla_bot · opens in Telegram",
@@ -230,9 +230,9 @@
     "hero.sample": "Sample chat",
 
     "chat.status": "bot",
-    "chat.wait": "🦷 Chewing it over… my teeth are sharp! This takes 2–4 minutes.",
+    "chat.wait": "🔎 Your answer is being analysed. This usually takes 3–7 minutes.",
     "chat.pdf": "PDF report · 6 pages",
-    "chat.caption": "<b>Gotcha! I found 8 mistakes 🦖</b><br>Your result: <b>Band 6.5</b>",
+    "chat.caption": "<b>Gotcha!</b> Your result: <b>Band 6.5</b>.<br>Mistakes explained in the report: 8 🦖",
     "chat.again": "🔁 Check another",
     "chat.share": "📤 Share",
     "chat.input": "Message",
@@ -245,14 +245,14 @@
     "pain.2d": "You talk to the mirror. But who will judge your fluency, pronunciation and grammar?",
     "pain.3t": "A band, but no reason",
     "pain.3d": "A “6.0” doesn’t tell you what to fix. Until you know which sentences and words pull your band down, it won’t move.",
-    "pain.bridge": "<b>No more waiting for a teacher.</b> Bandzilla checks your answer in 2–4 minutes — day or night, right in Telegram.",
+    "pain.bridge": "<b>No more waiting for a teacher.</b> Bandzilla checks your answer in 3–7 minutes — day or night, right in Telegram.",
     "pain.cta": "Try it now",
 
     "rep.cap": "Sample report",
     "rep.title": "Not just a band — a breakdown of <mark class=\"hl\">every mistake</mark>",
     "rep.sub": "After every check you get a full-colour PDF report. Below is a part of one: tap the highlighted words and read the note 👇",
     "tone.good": "Strong phrase",
-    "tone.pen": "Gotcha: mistake",
+    "tone.pen": "Mistake",
     "rep.notelang": "The report is in English — the language of the exam.",
     "rep.vocab": "Words for this topic",
     "rep.inside": "What’s in the report",
@@ -306,7 +306,7 @@
     "how.2t": "Send the question and your answer",
     "how.2d": "Choose Writing or Speaking. Send the question and your answer however suits you: text, a photo, a file or your voice.",
     "how.3t": "Get your report",
-    "how.3d": "In 2–4 minutes a PDF arrives with your band, every mistake explained, a model answer and new words. You can share your result with friends too.",
+    "how.3d": "In 3–7 minutes a PDF arrives with your band, every mistake explained, a model answer and new words. You can share your result with friends too.",
     "how.formats": "Send it in any format:",
     "fmt.text": "Text",
     "fmt.photo": "Photo",
@@ -386,7 +386,7 @@
     "faq.2q": "Can I send a handwritten essay?",
     "faq.2a": "Yes. Take a photo and send it — several pages as an album. Bandzilla reads the text and shows it to you before checking: if it misread a word, just correct it.",
     "faq.3q": "How long does the result take?",
-    "faq.3a": "Usually 2–4 minutes. Bandzilla lets you know it’s working and sends the PDF report as soon as it’s ready.",
+    "faq.3a": "Usually 3–7 minutes. Bandzilla lets you know it’s working and sends the PDF report as soon as it’s ready.",
     "faq.4q": "How do I do Speaking?",
     "faq.4a": "Choose a Part, send the questions (or take ready ones from Practice) and answer each one with a voice message. Video messages and audio files work too.",
     "faq.5q": "How many coins does one check cost?",
@@ -409,15 +409,15 @@
   var META = {
     uz: {
       title: "Bandzilla — IELTS Writing va Speaking tekshiruvi Telegram’da",
-      desc: "Essay yoki ovozli javobingizni @bandzilla_bot’ga yuboring: 2–4 daqiqada 4 mezon bo‘yicha ball, har bir xato izohi, model javob va Band 7+ so‘zlar bilan PDF hisobot. Botga birinchi kirganda 8 coin sovg‘a."
+      desc: "Essay yoki ovozli javobingizni @bandzilla_bot’ga yuboring: 3–7 daqiqada 4 mezon bo‘yicha ball, har bir xato izohi, model javob va Band 7+ so‘zlar bilan PDF hisobot. Botga birinchi kirganda 8 coin sovg‘a."
     },
     ru: {
       title: "Bandzilla — проверка IELTS Writing и Speaking в Telegram",
-      desc: "Отправьте эссе или голосовой ответ в @bandzilla_bot: за 2–4 минуты — PDF-отчёт с баллом по 4 критериям, разбором каждой ошибки, модельным ответом и словами Band 7+. 8 coin в подарок при первом входе."
+      desc: "Отправьте эссе или голосовой ответ в @bandzilla_bot: за 3–7 минут — PDF-отчёт с баллом по 4 критериям, разбором каждой ошибки, модельным ответом и словами Band 7+. 8 coin в подарок при первом входе."
     },
     en: {
       title: "Bandzilla — IELTS Writing and Speaking checks in Telegram",
-      desc: "Send your essay or voice answer to @bandzilla_bot: in 2–4 minutes you get a PDF report with your band on the 4 criteria, every mistake explained, a model answer and Band 7+ words. 8 coins as a gift when you first open the bot."
+      desc: "Send your essay or voice answer to @bandzilla_bot: in 3–7 minutes you get a PDF report with your band on the 4 criteria, every mistake explained, a model answer and Band 7+ words. 8 coins as a gift when you first open the bot."
     }
   };
 

@@ -62,8 +62,8 @@ async def main() -> None:
     usage._add(usage.Call("feedback", "gpt-5", 0.01))
     await asyncio.sleep(0.12)
     after = msg.edits[-1][0]
-    check("a feedback call recorded: reading done, hunting for mistakes", "✅ Javobingiz o'qildi" in after
-          and "Xatolarni ovlayapman" in after and after.startswith("🦖🦷 "), after)
+    check("a feedback call recorded: reading done, finding mistakes", "✅ Javobingiz o'qildi" in after
+          and "Xatolar aniqlanmoqda" in after and after.startswith("🦖🔍 "), after)
     usage._add(usage.Call("verify", "gpt-5", 0.01))
     usage._add(usage.Call("score", "gpt-5", 0.01))
     await asyncio.sleep(0.6)
@@ -103,7 +103,7 @@ async def main() -> None:
     card3 = live.begin(msg3, "en", "writing_task1")
     check("the same message again: the same card", live.begin(msg3, "en", "writing_task1") is card3)
     await asyncio.sleep(0.08)
-    check("English, Task 1: its own usual time", "usually 3–6 minutes" in msg3.edits[-1][0])
+    check("English, Task 1: its own usual time", "usually 3–7 minutes" in msg3.edits[-1][0])
     await live.end(card3)
 
     # 2026-11-16 (the owner): the same student's checks (a Task 1, then a Task 2...) met the same four words in
