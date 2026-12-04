@@ -1,7 +1,8 @@
 """The answer to the payment survey (bot/utils/surveys.py): one tap on a reason. It is recorded as a step
 (`survey_answer`: the kind of question and the reason - bot/utils/events.py) the panel shows next to the person;
-the buttons go, the message thanks them. "Another reason" leads to the admins' chat (bot/handlers/support.py),
-where they can say it in words and get an answer. A second tap on the same message counts once."""
+the buttons go, the message thanks them, and the answer lands in the admins' group's 💬 Murojaatlar, where a
+reply reaches the student. "Another reason" also leads to the admins' chat (bot/handlers/support.py), where
+they can say it in words. A second tap on the same message counts once."""
 from __future__ import annotations
 
 import logging
@@ -12,7 +13,7 @@ from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMar
 
 from bot.i18n import t
 from bot.keyboards.support_kb import CB_SUPPORT_WRITE
-from bot.utils import events, surveys
+from bot.utils import crm_events, events, surveys
 from bot.utils.crm import redis
 
 logger = logging.getLogger(__name__)
@@ -35,6 +36,7 @@ async def answer(callback: CallbackQuery, lang: str) -> None:
         logger.warning("Survey answer lock not taken for %s", user_id, exc_info=True)
     if first:
         events.track(user_id, events.SURVEY_ANSWER, kind=kind, reason=reason)
+        await crm_events.survey_answer(user_id, kind, reason)  # 💬 Murojaatlar: a reply there reaches them
     markup = None
     if reason == "other":
         markup = InlineKeyboardMarkup(inline_keyboard=[[

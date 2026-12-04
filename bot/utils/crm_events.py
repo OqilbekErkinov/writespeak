@@ -32,6 +32,7 @@ from db.models import (
     PaymentStatus,
     SpeakingSubmission,
     User,
+    UserEvent,
     UserRole,
     WritingSubmission,
 )
@@ -752,6 +753,45 @@ async def support_message(message) -> None:
     await crm.post("support", "", copy_from=(message.chat.id, message.message_id), support_user=tg.id)
 
 
+# the payment survey's moments (bot/utils/surveys.py), as the admins read them
+SURVEY_MOMENTS = {
+    "cancel": "paketni tanlab, bekor qildi",
+    "receipt": "paket tanladi, chek yubormadi",
+    "pack": "coini yetmay qoldi, paket olmadi",
+}
+
+
+@_safe
+async def survey_answer(user_id: int, kind: str, reason: str, when: datetime | None = None) -> None:
+    """A payment survey's answer in 💬 Murojaatlar (the owner, 2026-12-04: "price is too high" had no way to be
+    answered): a reply to it in the group reaches the student, like a reply to their own message. `when`: an
+    answer given before this was posted."""
+    from bot.i18n import t
+    from bot.utils import events
+
+    async with get_session() as session:
+        user = await crud.get_user(session, user_id)
+        checks = await crud.get_total_submission_count(session, user_id)
+        pack = (await session.execute(
+            select(UserEvent.meta).where(UserEvent.user_id == user_id, UserEvent.event == events.PACK_CHOSEN)
+            .order_by(UserEvent.id.desc()).limit(1)
+        )).scalar_one_or_none()
+    lines = [
+        f"📋 <b>To'lov so'rovnomasiga javob</b> · {_user(user, user_id)}",
+        f"📊 Tekshiruvlar: {checks} · balans: {user.coin_balance if user else 0} coin"
+        f" · til: {user.language if user else '?'}",
+        f"❓ Holat: {SURVEY_MOMENTS.get(kind, kind)}",
+    ]
+    if pack and pack.get("coins"):
+        price = f" — {pack['amount']:,} so'm".replace(",", " ") if pack.get("amount") else ""
+        lines.append(f"📦 Oxirgi tanlagan paketi: {pack['coins']} coin{price}")
+    lines.append(f"💬 Javobi: <b>{_esc(t(f'survey.r_{reason}', 'uz'))}</b>")
+    if when is not None:
+        lines.append(f"🕒 Avvalroq berilgan javob: {_when(when)}")
+    lines.append("<i>↩️ Javob yozish uchun shu xabarga reply qiling</i>")
+    await crm.post("support", "\n".join(lines), support_user=user_id)
+
+
 # --- 📥 Practice import (importer service) ----------------------------------------------------------
 
 # The importer's last run (services/practice_import/runner.py save_status, 2026-11-16): {"at", "ok", "writing",
@@ -1172,8 +1212,8 @@ INTROS = {
              "kun natijasi. /crm_today - bugungi hisobot hozirgacha.",
     "teachers": "O'qituvchi so'rovlari, yangi guruhlar va markazlar, guruhga qo'shilish/chiqish, coin "
                 "sovg'alari, vazifalar.",
-    "support": "O'quvchilarning adminga yozgan xabarlari (botda «💬 Admin bilan aloqa»). Javob berish uchun "
-               "xabarga reply qiling - javob o'quvchiga bot orqali boradi. Javobni faqat bot adminlari va "
+    "support": "O'quvchilarning adminga yozgan xabarlari (botda «💬 Admin bilan aloqa») va to'lov "
+               "so'rovnomasiga javoblari. Javob berish uchun xabarga reply qiling - javob o'quvchiga bot orqali boradi. Javobni faqat bot adminlari va "
                "/crm_agents da belgilanganlar bera oladi. 2 soat javobsiz qolgan murojaat shu yerda va ularga "
                "eslatiladi.",
     "backup": "Har kuni ~04:50 da (Toshkent) bazaning shifrlangan zaxirasi (server buzilsa ham ma'lumotlar shu yerda qoladi): "

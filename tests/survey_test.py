@@ -14,6 +14,7 @@ paywall and chose none. Offline: a throwaway Postgres + Redis (run_test.sh), Tel
 6. the panel: the answers counted per moment and shown with the people.
 """
 import asyncio
+import json
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -376,6 +377,24 @@ async def dispatcher_flow() -> None:
     check("'another reason': recorded, and the thanks leads to the admins' chat",
           ("survey_answer", {"kind": "receipt", "reason": "other"}) in steps() and len(edits) == 1
           and edits[0].reply_markup.inline_keyboard[0][0].callback_data == "support:write", steps())
+    events._buffer.clear()
+
+    from bot.utils import crm
+
+    ready = crm.ready
+    crm.ready = lambda: True
+    try:
+        await redis().delete(crm.HI_QUEUE, crm.QUEUE)
+        await press("sv:pack:price", message_id=7782)
+        await press("sv:pack:price", message_id=7782)
+        jobs = [json.loads(x) for x in await redis().lrange(crm.HI_QUEUE, 0, -1)]
+        check("an answer lands in Murojaatlar once, titled, with the reason, the moment and who may be replied to",
+              len(jobs) == 1 and jobs[0]["topic"] == "support" and jobs[0].get("support_user") == FLOW
+              and "To'lov so'rovnomasiga javob" in jobs[0]["text"] and "Narx qimmat" in jobs[0]["text"]
+              and "coini yetmay qoldi" in jobs[0]["text"] and "reply" in jobs[0]["text"], jobs)
+    finally:
+        crm.ready = ready
+        await redis().delete(crm.HI_QUEUE, crm.QUEUE)
     events._buffer.clear()
     await bot.session.close()
 
