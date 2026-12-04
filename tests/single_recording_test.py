@@ -566,8 +566,8 @@ async def part2_bot() -> None:
     # 7. Part 3 with the examiner's voice and no questions sent, in three pieces.
     graded.clear()
     calls = await press(CB_PART3)
-    check("[examiner] the part screen offers a recording with the questions in it",
-          CB_NO_QUESTIONS in buttons(calls))
+    check("[examiner] the part screen no longer offers a recording with the questions in it (2026-12-04)",
+          CB_NO_QUESTIONS not in buttons(calls))
     calls = await press(CB_NO_QUESTIONS)
     check("[examiner] a recording asked for; its questions will be found in it",
           await state.get_state() == SpeakingStates.awaiting_recording.state

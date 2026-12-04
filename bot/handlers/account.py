@@ -36,6 +36,7 @@ from bot.keyboards.account_kb import (
     CB_NOOP,
     CB_NUDGES_OFF,
     CB_NUDGES_TOGGLE,
+    CB_SETTINGS,
     CB_STATS,
     CB_TOPUP,
     CB_TOPUP_CENTER,
@@ -48,6 +49,7 @@ from bot.keyboards.account_kb import (
     lang_kb,
     packs_kb,
     referral_link,
+    settings_kb,
     teacher_needed_kb,
     topup_kb,
 )
@@ -109,7 +111,7 @@ async def _home_text(tg, lang: str) -> str:
 
 
 async def _hub_kb(user_id: int, lang: str):
-    return account_kb(lang, user_id, await nudges.reminders_on(user_id), await menu_kind(user_id))
+    return account_kb(lang, user_id, await menu_kind(user_id))
 
 
 @router.message(F.text.in_({BTN_ACCOUNT_UZ, BTN_ACCOUNT_RU, BTN_ACCOUNT_EN, BTN_MY_WORKS}))
@@ -163,7 +165,7 @@ async def reminders_off(callback: CallbackQuery, lang: str) -> None:
 
 @router.callback_query(F.data == CB_NUDGES_TOGGLE)
 async def reminders_toggle(callback: CallbackQuery, lang: str) -> None:
-    """The hub's switch: on <-> off, the hub's buttons redrawn."""
+    """The switch in Settings: on <-> off, its buttons redrawn."""
     user_id = callback.from_user.id
     on = not await nudges.reminders_on(user_id)
     try:
@@ -173,7 +175,7 @@ async def reminders_toggle(callback: CallbackQuery, lang: str) -> None:
         return
     await callback.answer(t("nudge.on_toast" if on else "nudge.off_toast", lang))
     try:
-        await callback.message.edit_reply_markup(reply_markup=account_kb(lang, user_id, on, await menu_kind(user_id)))
+        await callback.message.edit_reply_markup(reply_markup=settings_kb(lang, on))
     except TelegramBadRequest:
         pass
 
@@ -295,7 +297,14 @@ async def stats(callback: CallbackQuery, lang: str) -> None:
     await show_stats(callback, lang)
 
 
-# --- language ----------------------------------------------------------------------------------------
+# --- settings and language ---------------------------------------------------------------------------
+
+
+@router.callback_query(F.data == CB_SETTINGS)
+async def show_settings(callback: CallbackQuery, lang: str) -> None:
+    await callback.answer()
+    on = await nudges.reminders_on(callback.from_user.id)
+    await show_screen(callback, t("acc.settings_title", lang), settings_kb(lang, on))
 
 
 @router.callback_query(F.data == CB_LANG)

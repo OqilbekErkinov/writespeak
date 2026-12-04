@@ -277,7 +277,7 @@ async def e1_nudges(w: World) -> None:
     from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 
     from bot.config import settings
-    from bot.keyboards.account_kb import CB_NUDGES_OFF, CB_NUDGES_TOGGLE, CB_TOPUP_STUDENT
+    from bot.keyboards.account_kb import CB_NUDGES_OFF, CB_NUDGES_TOGGLE, CB_SETTINGS, CB_TOPUP_STUDENT
     from bot.keyboards.main_menu_kb import BTN_ACCOUNT_UZ
     from bot.keyboards.practice_kb import CB_OPEN_PREFIX
     from bot.keyboards.speaking_part_kb import CB_PART1
@@ -441,9 +441,15 @@ async def e1_nudges(w: World) -> None:
     await nudges.send_round(w.bot, now=now)
     check("E1 ...switched off: no reminder", not [c for c in sends(w.session.calls[start:]) if c.chat_id == ux])
     out = await w.send(ux, text=BTN_ACCOUNT_UZ)
-    hub = [c for c in sends(out) if CB_NUDGES_TOGGLE in buttons(c)]
-    labels = [b.text for row in hub[0].reply_markup.inline_keyboard for b in row] if hub else []
-    check("E1 Hisobim shows '🔔 Eslatmalarni yoqish'", "🔔 Eslatmalarni yoqish" in labels, labels)
+    check("E1 Hisobim has '⚙️ Sozlamalar', not the switch or the language",
+          sends(out) and CB_SETTINGS in buttons(sends(out)) and CB_NUDGES_TOGGLE not in buttons(sends(out))
+          and "acc:lang" not in buttons(sends(out)), buttons(sends(out)))
+    out = await w.press(ux, CB_SETTINGS)
+    screen = [c for c in out if type(c).__name__ == "EditMessageText"]
+    labels = [b.text for row in screen[0].reply_markup.inline_keyboard for b in row] if screen else []
+    check("E1 ...Sozlamalar: language, '🔔 Eslatmalarni yoqish', back", screen
+          and buttons(screen[0]) == ["acc:lang", CB_NUDGES_TOGGLE, "acc:home"]
+          and "🔔 Eslatmalarni yoqish" in labels, labels)
     out = await w.press(ux, CB_NUDGES_TOGGLE)
     redrawn = [c for c in out if type(c).__name__ == "EditMessageReplyMarkup"]
     check("E1 ...pressed: on again, the switch now says '🔕'", await nudges.reminders_on(ux) and redrawn
@@ -741,7 +747,7 @@ async def e4_ready_question(w: World) -> None:
     from bot.keyboards.lang_kb import CB_LANG_ONBOARD_PREFIX
     from bot.keyboards.main_menu_kb import BTN_SPEAKING, BTN_WRITING
     from bot.keyboards.practice_kb import CB_OPEN_PREFIX, CB_PRACTICE_NEW
-    from bot.keyboards.speaking_part_kb import CB_NO_QUESTIONS, CB_PART1, CB_SPEAKING_MENU
+    from bot.keyboards.speaking_part_kb import CB_PART1, CB_SPEAKING_MENU
     from bot.keyboards.writing_task_kb import CB_TASK2, CB_WRITING_MENU
 
     uid = BASE + 300
@@ -761,8 +767,8 @@ async def e4_ready_question(w: World) -> None:
           and [c for c in out if type(c).__name__ == "EditMessageText"], texts(out))
     await w.send(uid, text=BTN_SPEAKING)
     out = await w.press(uid, CB_PART1)
-    check("E4 Speaking Part 1 'send the question': '📝 Savolim yo'q…', the recording button, back",
-          buttons(out) == [f"{CB_OPEN_PREFIX}speaking_part1", CB_NO_QUESTIONS, CB_SPEAKING_MENU], buttons(out))
+    check("E4 Speaking Part 1 'send the question': '📝 Savolim yo'q…', back - no recording button",
+          buttons(out) == [f"{CB_OPEN_PREFIX}speaking_part1", CB_SPEAKING_MENU], buttons(out))
     await st.clear()
 
     new = BASE + 301
@@ -960,11 +966,18 @@ async def e7_menu(w: World) -> None:
         out = await w.send(uid, text=BTN_ACCOUNT_UZ)
         return buttons(sends(out)[-1])
 
+    async def hub_rows(uid):
+        out = await w.send(uid, text=BTN_ACCOUNT_UZ)
+        return [[b.text for b in row] for row in sends(out)[-1].reply_markup.inline_keyboard]
+
     got = await menu_of(plain)
     check("E7 neither a teacher nor in a group: Writing, Speaking / Lug'atim, Hisobim",
           got == short + [["📚 Lug'atim", "👤 Hisobim"]], got)
     hub = await hub_of(plain)
     check("E7 ...Hisobim has '🏫 Guruh', not the vocabulary", group_kb.CB_HOME in hub and CB_VOCAB_MENU not in hub, hub)
+    rows = await hub_rows(plain)
+    check("E7 ...'🎁 Do'stni taklif qilish' and '🏫 Guruh' in one row, then Sozlamalar and the admin",
+          rows[2:4] == [["🎁 Do'stni taklif qilish", "🏫 Guruh"], ["⚙️ Sozlamalar", "💬 Admin bilan aloqa"]], rows)
     out = await w.press(plain, group_kb.CB_HOME)
     check("E7 ...pressed: the group screen", any("hech qanday guruhda emassiz" in x for x in texts(out)), texts(out))
 
@@ -972,6 +985,9 @@ async def e7_menu(w: World) -> None:
     check("E7 a teacher: Writing, Speaking / Guruh, Hisobim", got == short + [["🏫 Guruh", "👤 Hisobim"]], got)
     hub = await hub_of(teacher)
     check("E7 ...Hisobim has '📚 Lug'atim', not the group", CB_VOCAB_MENU in hub and group_kb.CB_HOME not in hub, hub)
+    rows = await hub_rows(teacher)
+    check("E7 ...'📚 Lug'atim' takes the group's place beside the invite button",
+          rows[2] == ["🎁 Do'stni taklif qilish", "📚 Lug'atim"], rows)
     out = await w.press(teacher, CB_VOCAB_MENU)
     check("E7 ...pressed: the vocabulary", any("Lug'atim" in x for x in texts(out)), texts(out))
 
@@ -979,6 +995,8 @@ async def e7_menu(w: World) -> None:
     check("E7 a student in a teacher's group: all six, as before", got == full, got)
     hub = await hub_of(pupil)
     check("E7 ...Hisobim has neither", CB_VOCAB_MENU not in hub and group_kb.CB_HOME not in hub, hub)
+    rows = await hub_rows(pupil)
+    check("E7 ...the invite button has its row to itself", rows[2] == ["🎁 Do'stni taklif qilish"], rows)
 
     out = await w.press(pupil, f"{group_kb.CB_LEAVE_DO_PREFIX}{group.id}")
     new = [c for c in sends(out) if c.chat_id == pupil and menu_rows(c)]

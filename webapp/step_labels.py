@@ -83,7 +83,7 @@ TAPS = {
     "practice:menu": "Practice menyusiga qaytdi",
     "acc:home": "Hisobim", "acc:topup": "Hisobni to'ldirishni ochdi", "acc:topup:st": "Talaba paketlarini ochdi",
     "acc:topup:ce": "Markaz paketlarini ochdi", "acc:gift": "Sovg'a qilishni ochdi", "acc:hist": "Tarixni ochdi",
-    "acc:stats": "Statistikani ochdi", "acc:lang": "Til sozlamasini ochdi", "acc:nudges": "Eslatma sozlamasi",
+    "acc:stats": "Statistikani ochdi", "acc:lang": "Til sozlamasini ochdi", "acc:settings": "Sozlamalarni ochdi", "acc:nudges": "Eslatma sozlamasi",
     "buy": "Paket tugmasini bosdi", "giftbuy": "Sovg'a paketini bosdi", "pay_cancel": "To'lovni bekor qilish tugmasi",
     "pay_resend": "«Chekni qayta yuborish» ni bosdi",
     "nav:main": "Asosiy menyuga qaytdi", "chk:retry": "«Qayta urinish» ni bosdi",

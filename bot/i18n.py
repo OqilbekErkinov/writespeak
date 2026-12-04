@@ -976,8 +976,8 @@ _T: dict[str, dict[str, str]] = {
     "nudge.btn_off": {"uz": "🔕 Eslatmalarni o'chirish", "ru": "🔕 Отключить напоминания"},
     "nudge.btn_on": {"uz": "🔔 Eslatmalarni yoqish", "ru": "🔔 Включить напоминания"},
     "nudge.off_done": {
-        "uz": "🔕 Eslatmalar o'chirildi. Qayta yoqish: <b>👤 Hisobim</b> → «🔔 Eslatmalarni yoqish».",
-        "ru": "🔕 Напоминания отключены. Включить снова: <b>👤 Профиль</b> → «🔔 Включить напоминания».",
+        "uz": "🔕 Eslatmalar o'chirildi. Qayta yoqish: <b>👤 Hisobim</b> → ⚙️ Sozlamalar → «🔔 Eslatmalarni yoqish».",
+        "ru": "🔕 Напоминания отключены. Включить снова: <b>👤 Профиль</b> → ⚙️ Настройки → «🔔 Включить напоминания».",
     },
     "nudge.off_toast": {"uz": "🔕 Eslatmalar o'chirildi", "ru": "🔕 Напоминания отключены"},
     "nudge.on_toast": {"uz": "🔔 Eslatmalar yoqildi", "ru": "🔔 Напоминания включены"},
@@ -1110,6 +1110,9 @@ _T: dict[str, dict[str, str]] = {
     "acc.btn_history": {"uz": "📜 Tarix", "ru": "📜 История"},
     "acc.btn_stats": {"uz": "📊 Statistika", "ru": "📊 Статистика"},
     "acc.btn_lang": {"uz": "🌐 Til / Язык / Language", "ru": "🌐 Til / Язык / Language"},
+    "acc.btn_settings": {"uz": "⚙️ Sozlamalar", "ru": "⚙️ Настройки"},
+    "acc.settings_title": {"uz": "⚙️ <b>Sozlamalar</b>\n\nTil va eslatmalarni shu yerda o'zgartirasiz.",
+                           "ru": "⚙️ <b>Настройки</b>\n\nЗдесь меняются язык и напоминания."},
     "acc.btn_support": {"uz": "💬 Admin bilan aloqa", "ru": "💬 Связь с админом"},
     # a receipt for a pack tapped over a day ago with none sent (db/crud.py PAYMENT_NO_RECEIPT_TTL, 2026-11-16):
     # the packs follow

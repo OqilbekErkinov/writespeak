@@ -48,14 +48,12 @@ def listen_kb(submission_id: int, labels: list[str]) -> InlineKeyboardMarkup:
 
 def send_question_kb(lang: str, back_callback: str, part: str | None = None) -> InlineKeyboardMarkup:
     """Under "send the question/s": a ready question of `part` from Practice (2026-11-16 - students without a
-    question of their own stalled here), or a recording that has the questions in it."""
+    question of their own stalled here), or back. "The questions are in the recording" is not offered since
+    2026-12-04 (the owner); a button already sent still works."""
     rows = []
     if part:
         rows.append([ready_question_button(lang, PracticeModule(f"speaking_{part}"), "entry.btn_no_own_question")])
-    rows += [
-        [InlineKeyboardButton(text=t("speaking.btn_no_questions", lang), callback_data=CB_NO_QUESTIONS)],
-        [back_button(lang, back_callback)],
-    ]
+    rows.append([back_button(lang, back_callback)])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 

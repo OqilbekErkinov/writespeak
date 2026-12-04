@@ -27,9 +27,10 @@ CB_GIFT = "acc:gift"
 CB_HISTORY_PREFIX = "acc:hist:"  # + page (0-based)
 CB_STATS = "acc:stats"
 CB_LANG = "acc:lang"
+CB_SETTINGS = "acc:settings"  # language and reminders
 CB_NOOP = "acc:noop"
-# The re-engagement reminders (bot/utils/nudges.py, 2026-11-16): "🔕 Eslatmalarni o'chirish" under a reminder,
-# and the on/off switch in the hub
+# The re-engagement reminders (bot/utils/nudges.py, 2026-11-16): the on/off switch in Settings (CB_NUDGES_OFF is
+# the button reminders carried until 2026-12-04, still answered)
 CB_NUDGES_OFF = "acc:nudges:off"
 CB_NUDGES_TOGGLE = "acc:nudges:toggle"
 
@@ -51,23 +52,29 @@ def invite_button(user_id: int, lang: str) -> InlineKeyboardButton:
     return InlineKeyboardButton(text=t("acc.btn_invite", lang), url=url)
 
 
-def account_kb(lang: str, user_id: int, reminders_on: bool = True,
-               menu: str = MENU_PLAIN) -> InlineKeyboardMarkup:
-    """`menu`: the user's main menu (bot/utils/menu.py) - the section it has no button for is here."""
-    reminders = t("nudge.btn_off" if reminders_on else "nudge.btn_on", lang)
+def account_kb(lang: str, user_id: int, menu: str = MENU_PLAIN) -> InlineKeyboardMarkup:
+    """`menu`: the user's main menu (bot/utils/menu.py) - the section it has no button for is here, beside the
+    invite button (which has the row to itself when the menu has everything)."""
     moved = []
     if menu == MENU_PLAIN:
-        moved = [[_b(group_label(lang), CB_GROUP_HOME)]]
+        moved = [_b(group_label(lang), CB_GROUP_HOME)]
     elif menu == MENU_TEACHER:
-        moved = [[_b(vocab_label(lang), CB_VOCAB_MENU)]]
+        moved = [_b(vocab_label(lang), CB_VOCAB_MENU)]
     return InlineKeyboardMarkup(inline_keyboard=[
         [_b(t("acc.btn_topup", lang), CB_TOPUP), _b(t("acc.btn_gift", lang), CB_GIFT)],
         [_b(t("acc.btn_history", lang), f"{CB_HISTORY_PREFIX}0"), _b(t("acc.btn_stats", lang), CB_STATS)],
-        [invite_button(user_id, lang)],
-        *moved,
-        [_b(t("acc.btn_lang", lang), CB_LANG), _b(t("acc.btn_support", lang), CB_SUPPORT_WRITE)],
-        [_b(reminders, CB_NUDGES_TOGGLE)],
+        [invite_button(user_id, lang), *moved],
+        [_b(t("acc.btn_settings", lang), CB_SETTINGS), _b(t("acc.btn_support", lang), CB_SUPPORT_WRITE)],
         [_b(t("acc.btn_back_main", lang), CB_BACK_MAIN)],
+    ])
+
+
+def settings_kb(lang: str, reminders_on: bool) -> InlineKeyboardMarkup:
+    reminders = t("nudge.btn_off" if reminders_on else "nudge.btn_on", lang)
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [_b(t("acc.btn_lang", lang), CB_LANG)],
+        [_b(reminders, CB_NUDGES_TOGGLE)],
+        [_b(t("acc.btn_back", lang), CB_HOME)],
     ])
 
 
@@ -108,7 +115,7 @@ def lang_kb(lang: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
         [_b("🇺🇿 O‘zbekcha", f"{CB_LANG_CHANGE_PREFIX}uz"), _b("🇷🇺 Русский", f"{CB_LANG_CHANGE_PREFIX}ru"),
          _b("🇬🇧 English", f"{CB_LANG_CHANGE_PREFIX}en")],
-        [_b(t("acc.btn_back", lang), CB_HOME)],
+        [_b(t("acc.btn_back", lang), CB_SETTINGS)],
     ])
 
 
