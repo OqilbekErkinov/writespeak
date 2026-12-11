@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     moved_bot_token: str = ""
 
     # --- OpenAI ---
+    # 2026-12-12: OpenAI retired gpt-5 and gpt-5-mini (404 "deprecated") - gpt-5.1 and gpt-5.4-mini replace them.
     # Verified against a live key on 2026-08-28: gpt-4o-audio-preview has been
     # fully retired (404 model_not_found); gpt-5 supports structured outputs
     # and vision; gpt-audio-1.5 is audio-capable but does NOT support
@@ -38,12 +39,12 @@ class Settings(BaseSettings):
     # how that's worked around). Re-verify with a live key before changing
     # these again - this is the fastest-moving part of OpenAI's API surface.
     openai_api_key: str
-    openai_model_grading: str = "gpt-5"
+    openai_model_grading: str = "gpt-5.1"
     # Book-style "Namuna" samples, writer style profiles and book-library
     # classification: a cheaper model is enough there (the grade itself stays
     # on openai_model_grading).
-    openai_model_sample: str = "gpt-5-mini"
-    openai_model_vision: str = "gpt-5"  # photos of essays and questions (OCR)
+    openai_model_sample: str = "gpt-5.4-mini"
+    openai_model_vision: str = "gpt-5.1"  # photos of essays and questions (OCR)
     # A Task 1 chart read into its data sheet (services/ai/visual_reading.py) - the owner, 2026-11-26: 24 Cambridge
     # 13-19 charts set against two expert readings, gpt-5 had 51 major misreadings (series mixed up on black
     # lines, maps' repeated features), gpt-6.2-sol with the fixed code 10, then 0 on the figures. About $0.065
