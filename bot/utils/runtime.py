@@ -13,6 +13,9 @@ import time
 
 from bot.config import settings
 from bot.utils.crm import redis
+from db import crud
+from db.database import get_session
+from db.models import UserRole
 
 logger = logging.getLogger(__name__)
 
@@ -50,10 +53,20 @@ async def window_on() -> bool:
 
 
 async def may_recheck(user_id: int) -> bool:
-    """Admins and the test window's testers may have an essay sent before
-    marked again (2026-11-09: to see a marking change on the same text);
-    everyone else gets the saved report."""
-    return user_id in settings.admin_ids or user_id in await testers()
+    """Admins, teachers and a test window's testers may have an essay sent
+    before marked again (2026-11-09: to see a marking change on the same
+    text; teachers since 2026-12-11 - the testers list is the test window
+    itself, so it is empty while the bot is open to all); everyone else
+    gets the saved report."""
+    if user_id in settings.admin_ids or user_id in await testers():
+        return True
+    try:
+        async with get_session() as session:
+            user = await crud.get_user(session, user_id)
+    except Exception:  # noqa: BLE001 - the database away: as any student
+        logger.warning("Role of %s unread - no re-check offered", user_id, exc_info=True)
+        return False
+    return user is not None and user.role in (UserRole.teacher, UserRole.admin)
 
 
 async def checks_paused_for(user_id: int) -> bool:

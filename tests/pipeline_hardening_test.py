@@ -16,6 +16,7 @@ C3 a refused check's data parked: "try again" after the FSM was cleared (a top-u
 C6 a sponsor out of coins (or nearly) and its student are told - once a day.
 """
 import asyncio
+import random
 import io
 import logging
 import math
@@ -272,8 +273,15 @@ PROMPT = ("Some people believe that university education should be free for ever
 SENTENCE = "Universities give young people the knowledge and skills they need for a successful career. "
 
 
+WORDS = ("learning society research teachers graduates employers money public science culture health future "
+         "libraries degrees skills families cities income debate policy").split()
+
+
 def essay(tag: str) -> str:
-    return SENTENCE * 12 + f"In the end {tag} matters."
+    """An essay of its own for each tag: one over 90% the same as an earlier one is not marked again."""
+    rnd = random.Random(tag)
+    own = " ".join("Many " + " ".join(rnd.choice(WORDS) for _ in range(14)) + "." for _ in range(6))
+    return SENTENCE * 6 + own + f" In the end {tag} matters."
 
 
 GRADED: list[str] = []

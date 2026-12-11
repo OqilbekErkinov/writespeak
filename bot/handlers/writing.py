@@ -514,7 +514,7 @@ async def check_as_is(callback: CallbackQuery, state: FSMContext, lang: str) -> 
 
 @router.callback_query(WritingStates.confirming_recheck, F.data.in_({CB_RECHECK_NEW, CB_RECHECK_OLD}))
 async def recheck_choice(callback: CallbackQuery, state: FSMContext, lang: str) -> None:
-    """An admin or tester sent an essay checked before: mark it again, or
+    """An admin or teacher sent an essay checked before: mark it again, or
     get its saved report."""
     await callback.answer()
     data = await state.get_data()
@@ -769,47 +769,54 @@ async def _run_grading(message: Message, state: FSMContext, lang: str) -> None:
             data["answer_text"] = cleaned
             await state.update_data(answer_text=cleaned)
 
-        # The very same essay again gets its saved report, not a new (differently
+        # The same essay again gets its saved report, not a new (differently
         # scored) check - reports #14 and #15 were one essay graded 8.0 and 8.5,
-        # with "progress" between them.
+        # with "progress" between them. "The same" is over 90% the same text, not
+        # only word for word (2026-12-11: #291 was #290 with the report's own
+        # corrections typed in, charged and raised from 7.0 to 8.0). A group's
+        # homework is marked unless it is word for word: it has to be handed in.
         # A test run (scripts/live_check.py) is always graded anew, costs nothing and is
         # kept apart: no progress, word bank, chart key or admins' card from it.
         test_run = bool(data.get("test_run"))
         same, similar, numbers = (None, None, {}) if test_run else \
             await _repeat_of(user_id, data["task_type"], data["answer_text"])
-        # Admins and testers are asked first: mark it again (to see a marking change) or send the saved report.
-        # Everyone else gets the saved report, as before.
+        # Admins and teachers are asked first: mark it again, or send the saved report.
+        # Everyone else gets the saved report.
+        repeat = same if same is not None or data.get("assignment_part_id") else similar
         choice = data.get("repeat_choice") or {}
-        fresh = same is not None and choice.get("id") == same.id and bool(choice.get("new"))
+        fresh = repeat is not None and choice.get("id") == repeat.id and bool(choice.get("new"))
         if fresh:
-            logger.info("Writing resubmission by user %s: same text as submission %s, marked again on request",
-                        user_id, same.id)
-            same = None
-        elif same is not None and same.feedback_pdf_path and Path(same.feedback_pdf_path).exists() \
-                and choice.get("id") != same.id and not data.get("mock_session_id") \
+            logger.info("Writing resubmission by user %s: submission %s sent again, marked again on request",
+                        user_id, repeat.id)
+            repeat = None
+        elif repeat is not None and repeat.feedback_pdf_path and Path(repeat.feedback_pdf_path).exists() \
+                and choice.get("id") != repeat.id and not data.get("mock_session_id") \
                 and await runtime.may_recheck(user_id):
-            await state.update_data(repeat_of=same.id)
+            await state.update_data(repeat_of=repeat.id)
             await state.set_state(WritingStates.confirming_recheck)
-            await message.answer(t("writing.recheck_ask", lang, number=numbers[same.id], band=same.overall_band),
+            await message.answer(t("writing.recheck_ask", lang, number=numbers[repeat.id], band=repeat.overall_band),
                                  reply_markup=recheck_kb(lang))
             return
-        if same is not None and same.feedback_pdf_path and Path(same.feedback_pdf_path).exists():
-            logger.info("Writing resubmission by user %s: same text as submission %s", user_id, same.id)
+        if repeat is not None and repeat.feedback_pdf_path and Path(repeat.feedback_pdf_path).exists():
+            logger.info("Writing resubmission by user %s: %s as submission %s", user_id,
+                        "same text" if repeat is same else "over 90% the same", repeat.id)
             # a failure sending it: "🔁 Try again" (the answer is still in the FSM data) sends it then
             await message.answer_document(
-                BufferedInputFile(read_file(same.feedback_pdf_path), filename=report_filename("writing", same.task_type)),
-                caption=with_ai_note(t("writing.resubmitted", lang, number=numbers[same.id], band=same.overall_band), lang),
-                reply_markup=share_card_kb("writing", same.id, lang),
+                BufferedInputFile(read_file(repeat.feedback_pdf_path),
+                                  filename=report_filename("writing", repeat.task_type)),
+                caption=with_ai_note(t("writing.resubmitted" if repeat is same else "writing.resubmitted_similar", lang,
+                                       number=numbers[repeat.id], band=repeat.overall_band), lang),
+                reply_markup=share_card_kb("writing", repeat.id, lang),
             )
             try:  # sent: what follows never turns it into a failed check
                 if data.get("mock_session_id"):
-                    await record_mock_test_part(message, state, submission_id=same.id, submission_type="writing",
-                                                band=same.overall_band)
+                    await record_mock_test_part(message, state, submission_id=repeat.id, submission_type="writing",
+                                                band=repeat.overall_band)
                 else:
                     await state.clear()
                     await nudges.what_next(message, lang, writing_kind(data["task_type"]), data,
                                            _after_result_kb(data, lang))  # with the coins left (2026-11-16)
-                await crm_events.check_repeated("w", user_id, same.id)
+                await crm_events.check_repeated("w", user_id, repeat.id)
             except Exception:  # noqa: BLE001
                 logger.exception("Writing resubmission of user %s: the steps after the saved report failed", user_id)
             return

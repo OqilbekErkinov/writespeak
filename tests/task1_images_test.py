@@ -921,7 +921,46 @@ async def recheck_flow() -> None:
         state = await fresh_state()
         await writing._run_grading(message, state, "uz")
         check("...an ordinary student gets the saved report at once, unasked",
-              len(documents) == 1 and not any(s.startswith("♻️ Bu matn avval") for s, _ in said), (documents, said))
+              len(documents) == 1 and not any(s.startswith("♻️ Bu matn (") for s, _ in said), (documents, said))
+
+        # a few words changed (2026-12-11): the saved report too, said as such, nothing marked
+        async def nearly(user_id, task_type, answer_text):
+            return None, same, {77: 4}
+
+        writing._repeat_of = nearly
+        said.clear()
+        documents.clear()
+        state = await fresh_state()
+        await writing._run_grading(message, state, "uz")
+        check("...over 90% the same: an ordinary student gets the saved report, free, told why",
+              len(documents) == 1 and "deyarli bir xil" in documents[0] and "#4" in documents[0]
+              and started not in [s for s, _ in said], (documents, said))
+
+        said.clear()
+        documents.clear()
+        state = await fresh_state()
+        await state.update_data(assignment_part_id=5)
+        try:
+            await writing._run_grading(message, state, "uz")
+            began = False
+        except Started:
+            began = True
+        check("...handed in as a group's homework: marked", began and not documents, (documents, said))
+
+        allowed["value"] = True
+        said.clear()
+        state = await fresh_state()
+        await writing._run_grading(message, state, "uz")
+        check("...an admin or teacher is asked about a nearly-same essay too",
+              await state.get_state() == WritingStates.confirming_recheck.state and not documents, said)
+        try:
+            await writing.recheck_choice(NS(answer=nothing, message=message, from_user=NS(id=1), data=CB_RECHECK_NEW),
+                                         state, "uz")
+            began = False
+        except Started:
+            began = True
+        check("...'yes' marks it", began and not documents, (said[-1][0], documents))
+        writing._repeat_of = repeat_of
     finally:
         writing._repeat_of, writing.runtime.may_recheck, writing.strip_buttons, writing.crm_events.check_repeated = real
         os.unlink(f.name)

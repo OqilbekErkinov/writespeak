@@ -12,7 +12,7 @@ CB_NO_CHART = "writing:no_chart"  # a typed Task 1 question checked without its 
 CB_SWITCH_SECTION = "writing:switch_section"  # the question belongs to the other Task: mark it there
 CB_CHECK_AS_IS = "writing:check_as_is"  # the answer seems to start mid-word, but it is complete
 CB_LENGTH_OK = "writing:length_ok"  # a typed answer far too short (or maybe cut by Telegram) is complete
-CB_RECHECK_NEW = "writing:recheck_new"  # an essay sent before (admins, testers): mark it again
+CB_RECHECK_NEW = "writing:recheck_new"  # an essay sent before (admins, teachers): mark it again
 CB_RECHECK_OLD = "writing:recheck_old"  # ...or send its saved report
 
 TASK_CALLBACKS = {"task1": CB_TASK1, "task2": CB_TASK2}
@@ -73,7 +73,7 @@ def length_kb(lang: str, back_callback: str) -> InlineKeyboardMarkup:
 
 
 def recheck_kb(lang: str) -> InlineKeyboardMarkup:
-    """Under "this essay was checked before - check it again?" (admins and testers only)."""
+    """Under "this essay was checked before - check it again?" (admins and teachers only)."""
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(text=t("writing.btn_recheck_new", lang), callback_data=CB_RECHECK_NEW)],

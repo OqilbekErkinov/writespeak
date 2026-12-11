@@ -400,6 +400,10 @@ async def part2_writing() -> None:
     async def fake_off(*a, **k):
         return control.get("off")
 
+    async def no_repeat(*a):  # one answer is sent again and again here: each time a new check (resends: elsewhere)
+        return None, None, {}
+
+    writing._repeat_of = no_repeat
     writing.grade_writing = fake_grade
     writing.off_question = fake_off
     writing.build_model_answer = fake_answer

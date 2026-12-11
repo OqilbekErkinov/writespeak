@@ -11,6 +11,7 @@ E4 "📝 Tayyor savol tanlash" on the "send the question" steps and the last onb
 E5 the referral link in the share card's caption, the invite button in Hisobim.
 """
 import asyncio
+import random
 import io
 import math
 import os
@@ -214,8 +215,15 @@ CUE_CARD = ("Describe a book you enjoyed reading.\nYou should say: what it was, 
             "and explain why you enjoyed it.")
 
 
+WORDS = ("learning society research teachers graduates employers money public science culture health future "
+         "libraries degrees skills families cities income debate policy").split()
+
+
 def essay(tag: str) -> str:
-    return SENTENCE * 12 + f"In the end {tag} matters."
+    """An essay of its own for each tag: one over 90% the same as an earlier one is not marked again."""
+    rnd = random.Random(tag)
+    own = " ".join("Many " + " ".join(rnd.choice(WORDS) for _ in range(14)) + "." for _ in range(6))
+    return SENTENCE * 6 + own + f" In the end {tag} matters."
 
 
 GRADED: list[str] = []
@@ -1011,6 +1019,14 @@ async def e7_menu(w: World) -> None:
         other = await crud.create_group(s, plain, "Another")
         await crud.join_group(s, other.id, teacher)
     check("E7 a teacher who is also somebody's student: all six", await menu_kind(teacher) == MENU_FULL)
+
+    from bot.config import settings
+    from bot.utils import runtime
+
+    await runtime.set_testers(set())  # the bot open to all
+    check("E7 a checked essay may be marked again by a teacher and an admin, not by a student",
+          await runtime.may_recheck(teacher) and await runtime.may_recheck(next(iter(settings.admin_ids)))
+          and not await runtime.may_recheck(plain))
 
 
 async def main() -> int:

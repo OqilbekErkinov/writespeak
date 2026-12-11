@@ -568,13 +568,21 @@ _T: dict[str, dict[str, str]] = {
         "ru": "♻️ Это тот же текст, что и в эссе #{number}, поэтому я отправил сохранённый отчёт (coin "
         "не списаны). Балл: <b>{band}</b>",
     },
+    "writing.resubmitted_similar": {
+        "uz": "♻️ Bu matn #{number} insho bilan deyarli bir xil (90% dan ko'p), shuning uchun qayta tekshirilmadi "
+        "va coin yechilmadi. Saqlangan hisobotingizni yubordim — ball <b>{band}</b>.\n\nHaqiqiy darajangizni "
+        "ko'rish uchun yangi savolga yangi insho yozing.",
+        "ru": "♻️ Этот текст почти совпадает с эссе #{number} (более чем на 90%), поэтому повторная проверка не "
+        "проводилась и coin не списаны. Отправляю сохранённый отчёт — балл <b>{band}</b>.\n\nЧтобы увидеть свой "
+        "настоящий уровень, напишите новое эссе на новый вопрос.",
+    },
     "writing.recheck_ask": {
-        "uz": "♻️ Bu matn avval yuborilgan va tekshirilgan: #{number} insho, ball <b>{band}</b>.\n\n"
+        "uz": "♻️ Bu matn (yoki deyarli shu matn) avval tekshirilgan: #{number} insho, ball <b>{band}</b>.\n\n"
         "Qaytadan tekshiraymi? Yangi tekshiruv baholashning hozirgi versiyasi bilan qilinadi.\n\n"
-        "<i>Bu tanlov faqat adminlar va testerlarga ko'rinadi.</i>",
-        "ru": "♻️ Этот текст уже отправлялся и был проверен: эссе #{number}, балл <b>{band}</b>.\n\n"
+        "<i>Bu tanlov faqat adminlar va o'qituvchilarga ko'rinadi.</i>",
+        "ru": "♻️ Этот текст (или почти такой же) уже проверялся: эссе #{number}, балл <b>{band}</b>.\n\n"
         "Проверить заново? Новая проверка пройдёт по текущей версии оценивания.\n\n"
-        "<i>Этот выбор видят только админы и тестеры.</i>",
+        "<i>Этот выбор видят только админы и преподаватели.</i>",
     },
     "writing.btn_recheck_new": {"uz": "🔄 Ha, qaytadan tekshir", "ru": "🔄 Да, проверить заново"},
     "writing.btn_recheck_old": {"uz": "📄 Yo'q, eski hisobotni yubor", "ru": "📄 Нет, прислать старый отчёт"},
